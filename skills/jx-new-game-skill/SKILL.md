@@ -1,0 +1,174 @@
+---
+name: jx-new-game-skill
+description: Use when building a game made from the Jazaix Baseplate starter (jx create), to change its world, parts, players, rules or rounds, to keep its tests passing, or to publish it.
+---
+
+# jx-new-game-skill: building on the Baseplate starter
+
+Baseplate is the starter `jx create` copies: a big floor, a sky, a spawn pad and an avatar that walks.
+It is multiplayer from the first run with no server code of its own: the platform's built-in room seats players,
+places them on the pad, relays positions and carries chat. The whole game is static files.
+
+It is a Vite and React app in TypeScript. The platform comes from two installed packages at one version:
+`@jazaix/jx-sdk` and `@jazaix/jx-sdk-react`. Never add an SDK script tag or `sdkVersion` to this project.
+
+## Make one
+
+Ask the human for the game's name first. The name given to `jx create` becomes the game's permanent name at the
+first `jx dev` or `jx`, and each account can have only a few games. Never make one up.
+
+```bash
+jx create <name-the-human-chose>                  # the empty starter
+jx create <name-the-human-chose> --parts          # with two boxes, a wall and a ramp up to a platform
+jx create <name-the-human-chose> --room-script    # with the smallest room script (see "Rules and rounds")
+cd <name-the-human-chose>
+jx dev                                            # the first run reserves the name for good
+```
+
+It needs Node `^22.18.0 || >=23.6.0` (the tests import the game's TypeScript files directly).
+The name is the folder's name and the game's name: 3 to 40 characters, lowercase letters, digits and dashes.
+
+## The folder
+
+```
+index.html              the home page at /: PLAY and the live room list
+game.html               the game at /game
+src/shared/game.ts      the game's identity: slug, title, tagline, dev port      <- change first
+src/world/world.ts      the world as data: floor size, spawn pad, play area      <- make it yours
+src/world/parts.ts      the objects placed in the world, one line each           <- make it yours
+src/world/World.tsx     sky, floor, spawn pad, parts (platform components only)
+src/player/Players.tsx  you and everyone else; the camera view
+src/net/client.ts       the platform client, configured from /jx.config.js
+src/net/join.ts         which room to join, and the room link in the address bar
+src/audio/              the platform sounds this game registers (cues.ts)
+src/shared/routes.ts    the URLs: /, /game
+src/App.tsx             the shell: provider, loading gate, canvas
+src/home/home.css       the home page's colours
+test/                   unit tests and source pins; test/_starter.mjs is the STARTER switch
+vite.config.ts          the platform's Vite plugin with this game's identity
+jx.json                 what a publish builds and uploads
+```
+
+`jx.config.js` is written by `jx dev`, is git-ignored and is never committed or published. The platform answers
+`/jx.config.js` on every address with that address's key and servers.
+
+## Change the world
+
+1. **Identity first.** `src/shared/game.ts`: `GAME_SLUG`, `GAME_TITLE`, `GAME_TAGLINE`, `GAME_DEV_PORT`. Keep the
+   slug the same in `package.json` and `jx.json`. `npm test` tells you what you missed.
+2. **The floor and the pad.** `src/world/world.ts`: `FLOOR_SIZE` (metres), `SPAWN_PAD` (position, width, depth),
+   `BOUNDS` (invisible walls just inside the edge, and `floorY`, the net that puts a fallen player back on the pad).
+3. **Parts.** `src/world/parts.ts` holds a list of `JxPart`. The platform draws it (`<JxParts>`) and makes it solid
+   (`jxPartColliders`) from the same line, so what you see is what you bump into.
+
+```ts
+import type { JxPart } from '@jazaix/jx-sdk-react';
+import { frozen } from './world.ts';
+
+export const PARTS: readonly JxPart[] = frozen<JxPart[]>([
+  { id: 'box-a', kind: 'block', position: [-8, 0, -10], size: [2, 2, 2], colour: '#3b82f6' },
+  { id: 'platform', kind: 'block', position: [10, 0, -14], size: [8, 2, 8], colour: '#94a3b8' },
+  { id: 'ramp', kind: 'ramp', position: [10, 0, -7], size: [4, 2, 6], rotationY: Math.PI, colour: '#22c55e' },
+  { id: 'wall', kind: 'block', position: [0, 0, 12], size: [12, 3, 0.5], colour: '#e2e8f0' },
+]);
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | unique and stable |
+| `kind` | `'block'` or `'ramp'` (a wall is a thin, tall block) |
+| `position` | the centre of the part's base, metres; `y = 0` stands it on the floor; `-z` is ahead of a new arrival |
+| `size` | width (x), height (y), depth (z), metres |
+| `rotationY` | a turn about the vertical axis, radians; a ramp climbs towards `+z`, half a turn makes it climb towards `-z` |
+| `colour` | `'#rrggbb'` |
+
+At most 64 parts. Keep the list a frozen module constant; never edit it in place. `npm test` checks it against the
+platform's rules (unique ids, inside the play area, clear of the spawn pad); `jxPartsProblems` from
+`@jazaix/jx-sdk-react/parts/part` gives the same sentences in your own test.
+
+A world above `y = 0`, or without the baseplate, needs `BOUNDS.floorY` below your lowest ground.
+
+## Players
+
+- **Camera.** `VIEW` in `src/player/Players.tsx` (first and third person views are there). Keep the camera steady:
+  it must not follow the walk bob.
+- **More spawn pads.** More `<JxPlayerSpawn>` in `src/world/World.tsx`, each with a stable `id` from constants in
+  `world.ts`. Every client must declare exactly the same pads.
+- **Tools** (something in the hand). Give `<JxPlayer>` a `loadout` in `Players.tsx`, drop `civilian`, and turn
+  `ammoHud` on in `src/App.tsx`. Every effect the tool can play goes into `<JxReadyGpuWarm extras>`.
+- **Health.** `vitals` on `<JxProvider>` in `src/App.tsx`.
+- **Moving the player from game code** (a conveyor, a push). Not available yet as a supported hook.
+- **No minimap.** `radar={false}` and `radarMap={false}` on `<JxProvider>`, together.
+- **Hide your own overlays** while the platform takes the game's picture: `useJxCapture()` returns true then.
+
+## Rules and rounds
+
+Anything every player must agree on (a clock, rounds, scores, pickups) belongs in a **room script**: code that runs
+once per room on the platform's room host. `jx create <name> --room-script` adds the smallest one:
+
+| File | What it is |
+|---|---|
+| `src/remote-script/main.ts` | the script: `onCreate`, `onJoin`, `onLeave`, `onTick` |
+| `src/shared/room-events.ts` | the one table of messages between the page and the script |
+| `src/net/room-script.ts` | the page's side of the handshake |
+| `src/App.tsx` | adds `<JxRemoteScriptNet>` and a `script:catchup` loading phase |
+
+The script's rules: no Node API, no `Date.now()` (use `room.now()`), no `Math.random()`, no timers (deadlines are
+numbers in the state). Drop bad input; a hook that throws loses that tick.
+
+A game with rounds also mounts `useJxRoundReset`, releases everything a round created when it ends, and calls
+`jxFreshBuild.setSafe(false)` while a round runs (the starter calls `setSafe(true)` once, because it has no rounds).
+
+Not available yet: `jx` publishes the page only, not a room script, and published rooms do not run room scripts.
+Running one on your own computer (`npm run remote:dev`) needs the platform's room host, which is not a public
+package yet. Until then, keep rules that need a room script out of a game you publish.
+
+## The starter's tests and the STARTER switch
+
+```bash
+npm test             # unit tests and source pins (memory-capped)
+npm run typecheck
+npm run build        # the publish build: typecheck, Vite build, then a publishability check
+```
+
+All three pass on a new project. Keep them green.
+
+- **Platform pins** (`test/canon.test.mjs` and others) hold what every multiplayer game mounts: the provider, the
+  loading gate, remote players, the sounds decoded before Play, the move to a newer build. Removing one is a
+  decision: change the pin in the same commit.
+- **Starter-only pins** hold what the empty starter leaves out: no room script, no world built in code, no tools,
+  no rounds, the starter's own floor and sky. When the game adds the first of those, set `STARTER = false` in
+  `test/_starter.mjs` in that commit, and add a test of your own for what the game now has.
+- Tests also check that no key is committed, that the slug matches everywhere, and that the game never touches
+  browser storage keys of the SDK.
+
+## Keep everything loaded before Play
+
+The loading screen (`<JxLoadingScreen>`) opens Play only when every phase in `REQUIRED_PHASES` in `src/App.tsx`
+is done: the player is ready, the first frame drew, every shader is compiled (`gpu:warm`), every registered sound is
+decoded and the client is in a room. After Play there should be no new requests and no shader compiles.
+
+- A new model or texture: load it inside the scene before the warm-up, so `<JxReadyGpuWarm>` compiles it.
+- A new effect that appears later: add it to `<JxReadyGpuWarm extras>` so its shader is compiled up front.
+- A new sound: add its platform cue name in `src/audio/cues.ts`. Registered sounds download before Play, so list
+  only what can be heard.
+- Your own uploaded files: `jx asset create <file>` stores them and writes `assets/<name>.asset.json`;
+  `jx asset pull` downloads pinned assets into `.jx/assets/`. Not available yet: a publish does not include pinned
+  assets, so ship files the game needs inside the build for now (under 10 MB each).
+
+Performance habits: fixed-step physics with interpolated drawing (the player already does this), no allocation in
+per-frame code, scenery that never moves stays static, and nothing blocks a frame on the network or on loading.
+
+## Run and publish
+
+```bash
+jx dev               # play locally; a second private window is a second player
+jx                   # publish to Dev: builds, checks, uploads, prints the publish's own address
+jx --prod            # publish to Prod, only when the human says so (asks once)
+```
+
+The first `jx dev` or `jx` registers the game under the name in `jx.json`. If the platform has no dev rooms for
+you yet, `jx dev` says so in one line: publish to Dev with `jx` and play on the address it prints.
+
+Every Prod publish records the `version` from `package.json`, and a version Prod already had is bumped for you.
+Commit that change. An open tab moves to a newer build at a moment the game calls safe.
