@@ -17,12 +17,13 @@ Run every command in the game's folder (the one with `jx.json`). Without a globa
 wherever this page says `jx`.
 
 ```bash
-jx start          # guided start: pick how to begin, name the game, play it
 jx create <name>  # a new game from the Baseplate starter, in a new folder
 jx init           # set up a game you already have (safe to run again)
-jx dev            # play it on this computer in a dev room (a second tab is a second player)
-jx                # publish to Dev: its own address, players see nothing change
-jx --prod         # publish to Prod: players get it (asks once)
+jx start <game>   # play it on this computer in the background; prints its address
+jx stop <game>    # stop it
+jx dev            # play it in this terminal instead (Ctrl-C stops it)
+jx push           # publish to Dev: its own address, players see nothing change
+jx push --prod    # publish to Prod: players get it (asks once)
 ```
 
 Looking at what is published:
@@ -44,31 +45,38 @@ jx link [name]    # connect this folder to a game you own, without publishing
 jx asset create <file>    # upload a model, texture, sound or data file as a game asset
 jx settings       # the game's settings that are not published yet
 jx shot [id]      # take a publish's picture again
+jx status        # who is signed in, which games run here and on which port, this folder's setup
+jx logs --dev <game>      # the output of a game running in the background
 jx help [command] # the commands, or one command with examples
 ```
 
-Not available yet: `jx show`, `jx status`, `jx who`, and the `jx-tasks.json` task list. When your copy of `jx`
-writes `jx-tasks.json`, the loop below uses it; until then, use `jx doctor`, `jx check` and the game's own tests.
+`jx` alone prints the short help. It never publishes: publishing is always `jx push`.
 
 Every command takes `--json` (one JSON object on stdout, never a question) and `--yes` (never ask; by itself it
 still publishes to Dev only).
 
 ## The loop
 
-1. **Read the task list.** If `jx-tasks.json` is at the game's root, read it: each check, whether it is done, what
-   done means, the command that verifies it and the next task for an agent. If it is not there, run `jx doctor`
-   and `jx check` and treat their failed lines as the open tasks.
-2. **Do the open tasks**, one at a time, smallest first. Run the verify command after each one.
+1. **Know what is missing.** If `jx-tasks.json` is at the game's root, it is `jx init`'s setup checklist: each step,
+   whether it is done and how to check it. Otherwise run `jx doctor` and `jx check`.
+2. **Make the human's change**, in small steps, and finish any setup step still missing.
 3. **Confirm.** Run `jx init` again: it re-checks the folder and changes nothing that is already right.
    Then the project's tests, when it has them (`npm test`, `npm run typecheck`).
-4. **Play it.** `jx dev`, then open the address it prints. Open a second private window to see a second player.
-5. **Publish to Dev.** `jx`. It prints the publish's own address. Share that address with the human to try.
-6. **Prod only when the human says so.** `jx --prod` replaces what players get. Run it only after the human
+4. **Play it.** `jx start <game>`, then open the address it prints. Open a second private window to see a second player.
+5. **Publish to Dev.** `jx push`. It prints the publish's own address. Share that address with the human to try.
+6. **Prod only when the human says so.** `jx push --prod` replaces what players get. Run it only after the human
    has said yes to that publish, in their own words.
+
+## Agent tools
+
+`jx init` writes `.mcp.json` at the game's root, so an agent that reads it gets the `jazaix` tools (the server is
+`jx mcp`, over stdio): status, tasks, check, doctor, start, stop, dev_logs, publish_dev, publishes, publish_logs,
+assets, settings. They run `jx` with the human's sign-in; the agent never sees a token. There is no Prod tool, and
+anything an agent starts through them is refused if it tries to reach Prod.
 
 ## Safety rules for agents
 
-- **Never publish to Prod without the human's yes.** That covers `jx --prod`, `jx promote` and `jx rollback`.
+- **Never publish to Prod without the human's yes.** That covers `jx push --prod`, `jx promote` and `jx rollback`.
   Never add `--yes` to one of them on your own: without a terminal they stop and ask for it on purpose.
 - **Never commit `.jx/` or `jx.config.js`.** They are local files and are in `.gitignore`. `jx.json` is
   committed; it holds no secret.
@@ -107,7 +115,7 @@ Each failure is one line that says what to do; `--json` adds a `code`. Common on
 | Line or code | What to do |
 |---|---|
 | `not_logged_in` | `jx login` (the human approves it in the browser) |
-| `name_required` | ask the human for the game's name, then `jx --name <name>` |
+| `name_required` | ask the human for the game's name, then `jx push --name <name>` |
 | `check_failed` | run `jx check` and fix the first error it lists |
 | `build_failed` | run the build yourself (`npm run build`) and fix it |
 | `deps_missing` | `npm install` |

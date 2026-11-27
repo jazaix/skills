@@ -15,7 +15,7 @@ It is a Vite and React app in TypeScript. The platform comes from two installed 
 ## Make one
 
 Ask the human for the game's name first. The name given to `jx create` becomes the game's permanent name at the
-first `jx dev` or `jx`, and each account can have only a few games. Never make one up.
+first `jx dev` or `jx push`, and each account can have only a few games. Never make one up.
 
 ```bash
 jx create <name-the-human-chose>                  # the empty starter
@@ -119,7 +119,7 @@ numbers in the state). Drop bad input; a hook that throws loses that tick.
 A game with rounds also mounts `useJxRoundReset`, releases everything a round created when it ends, and calls
 `jxFreshBuild.setSafe(false)` while a round runs (the starter calls `setSafe(true)` once, because it has no rounds).
 
-Not available yet: `jx` publishes the page only, not a room script, and published rooms do not run room scripts.
+Not available yet: `jx push` publishes the page only, not a room script, and published rooms do not run room scripts.
 Running one on your own computer (`npm run remote:dev`) needs the platform's room host, which is not a public
 package yet. Until then, keep rules that need a room script out of a game you publish.
 
@@ -163,12 +163,12 @@ per-frame code, scenery that never moves stays static, and nothing blocks a fram
 
 ```bash
 jx dev               # play locally; a second private window is a second player
-jx                   # publish to Dev: builds, checks, uploads, prints the publish's own address
-jx --prod            # publish to Prod, only when the human says so (asks once)
+jx push              # publish to Dev: builds, checks, uploads, prints the publish's own address
+jx push --prod       # publish to Prod, only when the human says so (asks once)
 ```
 
-The first `jx dev` or `jx` registers the game under the name in `jx.json`. If the platform has no dev rooms for
-you yet, `jx dev` says so in one line: publish to Dev with `jx` and play on the address it prints.
+The first `jx dev` or `jx push` registers the game under the name in `jx.json`. If the platform has no dev rooms for
+you yet, `jx dev` says so in one line: publish to Dev with `jx push` and play on the address it prints.
 
 Every Prod publish records the `version` from `package.json`, and a version Prod already had is bumped for you.
 Commit that change. An open tab moves to a newer build at a moment the game calls safe.

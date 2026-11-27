@@ -98,7 +98,7 @@ Events and state:
 
 ## 4. Names
 
-- **The game's name** is asked once, by the first `jx dev` or `jx`, and written into `jx.json` as `slug`. It is
+- **The game's name** is asked once, by the first `jx dev` or `jx push`, and written into `jx.json` as `slug`. It is
   3 to 40 characters (lowercase letters, digits, dashes, starting with a letter) and is permanent: let the human
   choose it. `jx link <name>` connects the folder to a game they already own.
 - **A player's name**: `resolveJxPlayerName().name` gives the signed-in account's name, else the stored guest name,
@@ -132,8 +132,8 @@ network or on loading, and keep the camera steady (it does not follow a walk bob
 
 ```bash
 jx check             # errors stop a publish; warnings are advice
-jx                   # publish to Dev: builds, checks, uploads, prints the publish's own address
-jx --prod            # publish to Prod, only when the human says so (asks once)
+jx push              # publish to Dev: builds, checks, uploads, prints the publish's own address
+jx push --prod       # publish to Prod, only when the human says so (asks once)
 ```
 
 `check` fails when the tags are missing, in the wrong order or at another version than `jx.json` pins, when the
@@ -141,7 +141,7 @@ output holds a second SDK or two copies of three.js or React, and when a key is 
 be published.
 
 Not available yet: the platform does not serve the SDK file on published addresses. Until it does, `jx check`
-warns `sdk_not_served`, `jx` keeps the upload as a Dev publish, and `jx --prod` stops with `sdk_not_served` and
+warns `sdk_not_served`, `jx push` keeps the upload as a Dev publish, and `jx push --prod` stops with `sdk_not_served` and
 leaves Prod unchanged. That is expected, not a bug in the game.
 
 ## Common problems

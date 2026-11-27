@@ -16,13 +16,14 @@ yet, the skill says "not available yet".
 | `jx-new-game-skill` | building on the Baseplate starter (`jx create`): the folder, the world and parts, players, rules and rounds, the tests and the STARTER switch, loading before Play, publishing |
 | `jx-existing-game-skill` | bringing an existing three.js or Vite game onto Jazaix (`jx init`): what it changes, the SDK hookup, names, multiplayer basics, loading before Play, publishing, common problems |
 
-`manifest.json` lists them with this set's version, which the CLI will pin (not available yet).
+`manifest.json` lists them with this set's version, which `jx` pins.
 
 ## How they get into a game
 
-- **Today, by hand:** copy a skill's folder (for example `skills/jx-start-skill`) into your game's `.claude/skills/`.
-- **Not available yet:** `jx init` will install these into the game's `.claude/skills` and `.agents/skills` at a
-  pinned version matching the game's packages. The current CLI installs its own built-in skills instead.
+- **`jx init` and `jx create`** install them into the game's `.claude/skills` and `.agents/skills`, at the version
+  bundled with that `jx`: always `jx-start-skill`, plus the one that fits the folder. Running `jx init` again
+  refreshes them.
+- **By hand:** copy a skill's folder (for example `skills/jx-start-skill`) into your game's `.claude/skills/`.
 
 ## Checking a change
 
