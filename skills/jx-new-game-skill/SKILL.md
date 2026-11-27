@@ -44,7 +44,7 @@ src/audio/              the platform sounds this game registers (cues.ts)
 src/shared/routes.ts    the URLs: /, /game
 src/App.tsx             the shell: provider, loading gate, canvas
 src/home/home.css       the home page's colours
-test/                   unit tests and source pins; test/_starter.mjs is the STARTER switch
+test/                   the game's own tests (the platform's checks come from the packages: jx check)
 vite.config.ts          the platform's Vite plugin with this game's identity
 jx.json                 what a publish builds and uploads
 ```
@@ -119,28 +119,29 @@ numbers in the state). Drop bad input; a hook that throws loses that tick.
 A game with rounds also mounts `useJxRoundReset`, releases everything a round created when it ends, and calls
 `jxFreshBuild.setSafe(false)` while a round runs (the starter calls `setSafe(true)` once, because it has no rounds).
 
-Not available yet: `jx push` publishes the page only, not a room script, and published rooms do not run room scripts.
-Running one on your own computer (`npm run remote:dev`) needs the platform's room host, which is not a public
-package yet. Until then, keep rules that need a room script out of a game you publish.
+`jx dev` runs the room script on this computer too, in the dev room (it prints the address to open). `jx push`
+publishes the script with the page, and published rooms run it: each game's script in its own isolated worker, with
+a memory and time limit per tick. A room keeps the script it started with; new rooms get a new publish.
 
-## The starter's tests and the STARTER switch
+## Tests and the platform checks
 
 ```bash
-npm test             # unit tests and source pins (memory-capped)
+npm test             # the game's own tests (memory-capped)
 npm run typecheck
 npm run build        # the publish build: typecheck, Vite build, then a publishability check
+jx check             # the folder the way a publish checks it, plus the platform's checks
 ```
 
 All three pass on a new project. Keep them green.
 
-- **Platform pins** (`test/canon.test.mjs` and others) hold what every multiplayer game mounts: the provider, the
-  loading gate, remote players, the sounds decoded before Play, the move to a newer build. Removing one is a
-  decision: change the pin in the same commit.
-- **Starter-only pins** hold what the empty starter leaves out: no room script, no world built in code, no tools,
-  no rounds, the starter's own floor and sky. When the game adds the first of those, set `STARTER = false` in
-  `test/_starter.mjs` in that commit, and add a test of your own for what the game now has.
-- Tests also check that no key is committed, that the slug matches everywhere, and that the game never touches
-  browser storage keys of the SDK.
+- **The platform's checks** ship in `@jazaix/jx-sdk-react` and `jx check` runs them, so `npm update` keeps them
+  current. Never copy platform files or tests into the game folder.
+- They hold what every multiplayer game mounts (the provider, the loading gate, remote players, sounds decoded
+  before Play, the move to a newer build), that no key is committed and the slug matches everywhere.
+- **Starter checks** hold what the empty starter leaves out (no room script, no world built in code, no tools, no
+  rounds, the starter's floor and sky). When the game adds the first of those, set `"starter": false` in `jx.json`
+  in that commit and add a test of your own for what the game now has. One check can be skipped by id with
+  `"skipChecks": ["<id>"]` in `jx.json`; say why in the commit.
 
 ## Keep everything loaded before Play
 
