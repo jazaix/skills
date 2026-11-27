@@ -22,8 +22,8 @@ jx init           # set up a game you already have (safe to run again)
 jx start <game>   # play it on this computer in the background; prints its address
 jx stop <game>    # stop it
 jx dev            # play it in this terminal instead (Ctrl-C stops it)
-jx push           # publish to Dev: its own address, players see nothing change
-jx push --prod    # publish to Prod: players get it (asks once)
+jx push           # publish live, unlisted: a link you can share; not in the game list
+jx push --listed  # publish live, listed: in the game list and lobby (asks once)
 ```
 
 Looking at what is published:
@@ -32,7 +32,7 @@ Looking at what is published:
 jx ls                     # this game's publishes, with ids and where each one is
 jx inspect <id>           # one publish: status, addresses, steps (--logs adds its build log)
 jx logs [id]              # a publish's build log, the newest by default
-jx rollback [id]          # put the previous publish back in Prod (asks once)
+jx rollback [id]          # put the previous listed publish back (asks once)
 jx open                   # the game's page in Studio, the creators' site
 ```
 
@@ -53,7 +53,7 @@ jx help [command] # the commands, or one command with examples
 `jx` alone prints the short help. It never publishes: publishing is always `jx push`.
 
 Every command takes `--json` (one JSON object on stdout, never a question) and `--yes` (never ask; by itself it
-still publishes to Dev only).
+still publishes live, unlisted only).
 
 ## The loop
 
@@ -62,21 +62,21 @@ still publishes to Dev only).
 2. **Make the human's change**, in small steps, and finish any setup step still missing.
 3. **Confirm.** Run `jx init` again: it re-checks the folder and changes nothing that is already right.
    Then the project's tests, when it has them (`npm test`, `npm run typecheck`).
-4. **Play it.** `jx start <game>`, then open the address it prints. Open a second private window to see a second player.
-5. **Publish to Dev.** `jx push`. It prints the publish's own address. Share that address with the human to try.
-6. **Prod only when the human says so.** `jx push --prod` replaces what players get. Run it only after the human
+4. **Publish local.** `jx start <game>` (runs it on this computer, opens your browser), then open the address it prints. Open a second private window to see a second player.
+5. **Publish live, unlisted.** `jx push`. It prints a link you can share (not in the game list). Share that address with the human to try.
+6. **Live, listed only when the human says so.** `jx push --listed` puts it in the game list and lobby. Run it only after the human
    has said yes to that publish, in their own words.
 
 ## Agent tools
 
 `jx init` writes `.mcp.json` at the game's root, so an agent that reads it gets the `jazaix` tools (the server is
 `jx mcp`, over stdio): status, tasks, check, doctor, start, stop, dev_logs, publish_dev, publishes, publish_logs,
-assets, settings. They run `jx` with the human's sign-in; the agent never sees a token. There is no Prod tool, and
-anything an agent starts through them is refused if it tries to reach Prod.
+assets, settings. They run `jx` with the human's sign-in; the agent never sees a token. There is no tool that lists the game, and
+anything an agent starts through them is refused if it tries to list the game.
 
 ## Safety rules for agents
 
-- **Never publish to Prod without the human's yes.** That covers `jx push --prod`, `jx promote` and `jx rollback`.
+- **Never publish live, listed without the human's yes.** That covers `jx push --listed`, `jx promote` and `jx rollback`.
   Never add `--yes` to one of them on your own: without a terminal they stop and ask for it on purpose.
 - **Never commit `.jx/` or `jx.config.js`.** They are local files and are in `.gitignore`. `jx.json` is
   committed; it holds no secret.

@@ -163,12 +163,12 @@ per-frame code, scenery that never moves stays static, and nothing blocks a fram
 
 ```bash
 jx dev               # play locally; a second private window is a second player
-jx push              # publish to Dev: builds, checks, uploads, prints the publish's own address
-jx push --prod       # publish to Prod, only when the human says so (asks once)
+jx push              # publish live, unlisted: builds, checks, uploads, prints a link you can share
+jx push --listed     # publish live, listed (game list and lobby), only when the human says so (asks once)
 ```
 
 The first `jx dev` or `jx push` registers the game under the name in `jx.json`. If the platform has no dev rooms for
-you yet, `jx dev` says so in one line: publish to Dev with `jx push` and play on the address it prints.
+you yet, `jx dev` says so in one line: publish live, unlisted with `jx push` and play on the link it prints.
 
-Every Prod publish records the `version` from `package.json`, and a version Prod already had is bumped for you.
+Every listed publish records the `version` from `package.json`, and a version a listed publish already had is bumped for you.
 Commit that change. An open tab moves to a newer build at a moment the game calls safe.
