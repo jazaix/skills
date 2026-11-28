@@ -132,8 +132,8 @@ network or on loading, and keep the camera steady (it does not follow a walk bob
 
 ```bash
 jx check             # errors stop a publish; warnings are advice
-jx push              # publish live, unlisted: builds, checks, uploads, prints a link you can share
-jx push --listed     # publish live, listed, only when the human says so (asks once)
+jx publish preview   # publish preview: builds, checks, uploads, prints its own link to check (jx push)
+jx publish live      # publish live (the game's main address), only when the human says so (asks once)
 ```
 
 `check` fails when the tags are missing, in the wrong order or at another version than `jx.json` pins, when the
@@ -141,8 +141,8 @@ output holds a second SDK or two copies of three.js or React, and when a key is 
 be published.
 
 Not available yet: the platform does not serve the SDK file on published addresses. Until it does, `jx check`
-warns `sdk_not_served`, `jx push` keeps the upload live, unlisted, and `jx push --listed` stops with `sdk_not_served` and
-leaves the listed publish unchanged. That is expected, not a bug in the game.
+warns `sdk_not_served`, `jx publish preview` keeps the upload a preview, and `jx publish live` stops with `sdk_not_served` and
+leaves the live publish unchanged. That is expected, not a bug in the game.
 
 ## Common problems
 
