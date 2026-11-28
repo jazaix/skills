@@ -217,8 +217,9 @@ jx dev                 # runs the page and the room script on this computer; ope
 jx publish preview     # published rooms run it too (a room keeps the script it started with)
 ```
 
-`jx dev` runs the script locally for a game made with `jx create` (any other: `"localRoomScript": true` in
-`jx.json`). Open the address in **two private windows** (two tabs of one profile are the same guest) and check:
+`jx dev` runs the script locally for every game that has one, rebuilds and restarts it on each save, and the address
+it prints joins its room (`"localRoomScript": false` in `jx.json` turns that off for a game that runs its own room
+host). Open the address in **two private windows** (two tabs of one profile are the same guest) and check:
 
 1. Both windows see the same ball, score and clock, at the same moment.
 2. Both reach the ball at once: exactly one gets it, and the other's screen corrects without a jump.
