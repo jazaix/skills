@@ -112,7 +112,7 @@ Events and state:
 - The positions you send are what others see. Send this player's state every frame and let the SDK interpolate
   the others; do not smooth them again on top.
 - Anything every player must agree on (scores, a clock, pickups) needs a room script. Not available yet for a
-  plain page or for published games.
+  plain page: it needs the `@jazaix/jx-sdk` package, as in a game made with `jx create` (see `jx-multiplayer-skill`).
 
 ## 6. Load everything before Play
 

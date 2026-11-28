@@ -106,6 +106,7 @@ One page, one SDK. Both load `/jx.config.js` before their own scripts.
 |---|---|
 | A game made from the Baseplate starter (`jx create`): the world, parts, players, rules, rounds, tests | `jx-new-game-skill` |
 | Bringing an existing three.js or Vite game onto Jazaix, or a page set up by `jx init` | `jx-existing-game-skill` |
+| Anything players share: a ball, a score, a clock, rounds, pickups, doors; two players seeing different things | `jx-multiplayer-skill` |
 | Anything about the commands, publishing, or a failed run | this skill, then `jx help <command>` |
 
 ## When a command fails
