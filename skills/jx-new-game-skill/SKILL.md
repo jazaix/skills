@@ -46,7 +46,8 @@ src/App.tsx             the shell: provider, loading gate, canvas
 src/home/home.css       the home page's colours
 test/                   the game's own tests (the platform's checks come from the packages: jx check)
 vite.config.ts          the platform's Vite plugin with this game's identity
-jx.json                 what a publish builds and uploads
+jx.json                 what a publish builds and uploads; its "files" block names the key files:
+                        { "page": "index.html", "roomScript": "src/room-script/main.ts", "dist": "dist" }
 ```
 
 `jx.config.js` is written by `jx dev`, is git-ignored and is never committed or published. The platform answers
@@ -108,13 +109,31 @@ once per room on the platform's room host. `jx create <name> --room-script` adds
 
 | File | What it is |
 |---|---|
-| `src/remote-script/main.ts` | the script: `onCreate`, `onJoin`, `onLeave`, `onTick` |
+| `src/room-script/main.ts` | the script, one class: `export default class MyRoom extends JxRoomScript` |
 | `src/shared/room-events.ts` | the one table of messages between the page and the script |
 | `src/net/room-script.ts` | the page's side of the handshake |
 | `src/App.tsx` | adds `<JxRemoteScriptNet>` and a `script:catchup` loading phase |
 
-The script's rules: no Node API, no `Date.now()` (use `room.now()`), no `Math.random()`, no timers (deadlines are
-numbers in the state). Drop bad input; a hook that throws loses that tick.
+The path is fixed (`src/room-script/main.ts`; `jx.json` `files.roomScript` names it). The class:
+
+```ts
+import { JxRoomScript } from '@jazaix/jx-sdk/room-script';
+
+export default class MyRoom extends JxRoomScript {
+  onStart(room) {}                  // the room starts
+  onJoin(player) { return {}; }     // the return value is the joiner's catch-up
+  onLeave(player) {}
+  onMessage(player, msg) {}         // { name, data } from a page: check every field
+  onTick(dt) {}
+  onRoundEnd() { return null; }     // the round's leaderboard record: call this.endRound()
+  getSnapshot() {}
+}
+```
+
+`this.send(player, msg)` reaches that player only, `this.broadcast(msg)` everyone, `this.playerIdOf(player)` is the
+verified account. The script's rules: no Node API, no `Date.now()` (use `this.room.now()`), no `Math.random()`, no
+timers (deadlines are numbers on `this`). Drop bad input; a method that throws loses its own work. `jx check` names
+a missing or misspelled lifecycle method in one line. The jx-multiplayer-skill has the whole pattern.
 
 A game with rounds also mounts `useJxRoundReset`, releases everything a round created when it ends, and calls
 `jxFreshBuild.setSafe(false)` while a round runs (the starter calls `setSafe(true)` once, because it has no rounds).

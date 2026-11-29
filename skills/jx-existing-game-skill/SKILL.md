@@ -25,7 +25,7 @@ Each line starts with `+` (written), `=` (already right), `-` (skipped, with the
 
 | It writes | What |
 |---|---|
-| `jx.json` | `entry`, `dir` (and `build` for a project that builds), `sdkVersion`. No name yet |
+| `jx.json` | `entry`, `dir` (and `build` for a project that builds), `sdkVersion`, and the `files` block (`page`, `dist`: the game's key files). No name yet. An existing `jx.json` without `files` gets only that block |
 | two script tags in the entry page | `/jx.config.js`, then `/jx-sdk/<version>/jx-sdk.js`, before the page's first script |
 | `.gitignore` lines | `jx.config.js`, `.jx/`, `jx-assets.json`, the local SDK copy |
 | `src/jx-globals.d.ts` (TypeScript only) | the types of the global `JxSDK` and `window.__JX_CONFIG__` |

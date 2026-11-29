@@ -31,24 +31,32 @@ available yet there (they need the `@jazaix/jx-sdk` package, as in a game made w
 
 ## The room script
 
-Code that runs once per room on the platform's room host. `jx create <name> --room-script` starts with the
-smallest one; adding one later, copy its four pieces from such a project and set `"starter": false` in `jx.json`:
+Code that runs once per room on the platform's room host: ONE class at the fixed path `src/room-script/main.ts`
+(`jx.json` `"files": { "page", "roomScript", "dist" }` names it; `jx sync` adds that block to an older game).
+`jx create <name> --room-script` starts with the smallest one; adding one later, copy its four pieces from such a
+project (the script, `src/shared/room-events.ts`, `src/net/room-script.ts`, and `src/App.tsx`'s `<JxRemoteScriptNet
+script={roomScript} serverHosted handshake={ROOM_HANDSHAKE} />` and `script:catchup` phase), `"starter": false`.
 
-| File | What it is |
-|---|---|
-| `src/remote-script/main.ts` | the script: `defineJxRemoteScriptService({ onCreate, onJoin, onLeave, onTick })` |
-| `src/shared/room-events.ts` | the one table of messages between the pages and the script |
-| `src/net/room-script.ts` | the page's side of the handshake (the loading gate waits for the script's first answer) |
-| `src/App.tsx` | `<JxRemoteScriptNet script={remoteScript} serverHosted handshake={ROOM_HANDSHAKE} />`, the `script:catchup` phase |
+```ts
+import { JxRoomScript } from '@jazaix/jx-sdk/room-script';
+export default class SockerRoom extends JxRoomScript {
+  static tickHz = 20;                  // ticks a second, at most 60 (default 10)
+  onStart(room) {}                     // the room starts: fields on `this` (a restart is a fresh instance)
+  onJoin(player) { return {}; }        // ITS RETURN VALUE IS THE CATCH-UP the joiner receives as `catchup`
+  onLeave(player) {}                   // release everything they held
+  onMessage(player, msg) {}            // { name, data } from a page, in arrival order, before onTick
+  onTick(dt) {}                        // the loop, dt in seconds
+  onRoundEnd() { return null; }        // the round's leaderboard record (call this.endRound())
+  getSnapshot() {}                     // what a restarted room gets back in onRestore(snapshot)
+}
+```
 
-The hooks (`room` has `send(id, name, data)`, `multicast(name, data)`, `now()`, `players()`):
-
-- `onCreate(room)` returns the first state: plain data only.
-- `onJoin(id, state, room)` a player joined; **its return value is the catch-up** the joiner receives as `catchup`.
-- `onLeave(id, state, room)` a player left: release everything they held.
-- `onTick(dt, state, msgs, room)` the loop (`dt` in seconds, 10 ticks a second unless you set `tickHz`, at most
-  60). Every message from the pages since the last tick is in `msgs` as `{ kind, name, data, from, at }`. Return
-  the next state.
+On `this`: `this.players` (ids in the room), `this.room.now()` (room time, ms), `this.send(player, { name, data })`
+(that ONE player only), `this.broadcast({ name, data })` (every page), `this.playerIdOf(player)` (the VERIFIED
+account id, null for a guest), `this.log(...)` and `this.endRound()` (its record is posted to the leaderboard:
+`{ roundId, endedAt, metrics: [{ key, agg }], rank, players: [{ playerId, metrics }] }`). `jx check` names a
+misspelled or missing method in one line ("onJion is not a lifecycle method, did you mean onJoin?"). An older game's
+`src/remote-script/` (a `defineJxRemoteScriptService` object) still runs; `jx doctor` says how to move it.
 
 ### The events table
 
@@ -71,15 +79,14 @@ Bytes are 0 to 255. Retire an event by leaving its line: a page of the old build
 
 ### Rules the room host enforces
 
-No Node API, no `require`, no `Date.now()` (use `room.now()`), no `Math.random()`, no `setTimeout` or
-`setInterval`. `jx check` and `jx publish preview` refuse a script that uses one (and `jx dev` will not run it);
-the bundle must import nothing and stay under 512 kB.
+No Node API, no `require`, no `Date.now()` (use `this.room.now()`), no `Math.random()`, no timers: `jx check` and
+`jx publish preview` refuse one (`jx dev` will not run it); the bundle imports nothing and stays under 512 kB.
 
-- **Time:** deadlines are numbers in the state (`state.endsAt = room.now() + 60_000`), checked in `onTick`.
-- **Randomness:** keep a seed in the state and step it, so a replay of the same messages gives the same room:
+- **Time:** deadlines are numbers on `this` (`this.endsAt = this.room.now() + 60_000`), checked in `onTick`.
+- **Randomness:** keep a seed on `this` and step it, so a replay of the same messages gives the same room:
 
 ```ts
-export function nextRand(s: { seed: number }): number {   // mulberry32; onCreate seeds it: { seed: room.now() | 0 }
+export function nextRand(s: { seed: number }): number {   // mulberry32; onStart seeds it: this.seed = room.now() | 0
   let t = (s.seed = (s.seed + 0x6d2b79f5) | 0);
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -87,7 +94,7 @@ export function nextRand(s: { seed: number }): number {   // mulberry32; onCreat
 }
 ```
 
-- **A hook that throws loses that tick's state.** Drop bad input; never throw on it.
+- **A method that throws loses its own work** (the tick's other messages still run). Drop bad input, never throw.
 
 ### Authority: clients ask, the script decides
 
@@ -103,28 +110,24 @@ function readKick(data: unknown): { x: number; z: number } | null {
   return { x, z };
 }
 
-onTick(dt, state, msgs, room) {
-  const now = room.now();
-  for (const m of msgs) {
-    if (m.kind !== 'client' || !state.players.includes(m.from)) continue;    // only players in the room
-    if (m.name === 'room:sync') { room.send(m.from, 'room:state', picture(state, now)); continue; }
-    if (m.name === 'ball:kick') {
-      const at = readKick(m.data);
-      if (!at) continue;
-      if (claimAt(m.from, at.x, at.z, state, now)) state.dirty = true;
-      else room.send(m.from, 'ball', { ...state.ball, holder: state.holder, refused: true });   // only the asker
-    }
-  }
-  // ...step the ball and see goals, then tell everyone, at most about 15 times a second:
-  if (state.dirty && now - state.sentAt >= 66) {
-    state.dirty = false; state.sentAt = now; room.multicast('ball', { ...state.ball, holder: state.holder });
-  }
-  return state;
+onMessage(player, msg) {
+  if (!this.players.includes(player)) return;                       // only players in the room
+  const now = this.room.now();   // the ask, then a kick
+  if (msg.name === 'room:sync') { this.send(player, { name: 'room:state', data: this.picture(now) }); return; }
+  const at = msg.name === 'ball:kick' ? readKick(msg.data) : null;
+  if (!at) return;
+  if (this.claimAt(player, at.x, at.z, now)) this.dirty = true;
+  else this.send(player, { name: 'ball', data: { ...this.ball, holder: this.holder, refused: true } });   // only the asker
+}
+
+onTick(dt) {   // ...step the ball and see goals, then tell everyone, at most about 15 times a second:
+  const now = this.room.now();
+  if (!this.dirty || now - this.sentAt < 66) return;
+  this.dirty = false; this.sentAt = now; this.broadcast({ name: 'ball', data: { ...this.ball, holder: this.holder } });
 }
 ```
 
-Check every field (type, finite, inside the world), a rate limit per player (their last accepted time, in the
-state) and the rule itself (in reach, not knocked down). `room.send` answers one player; `room.multicast` tells all.
+Check every field (type, finite, inside the world), a rate limit per player and the rule itself (in reach).
 
 ### Catch-up for late joiners
 
@@ -133,20 +136,17 @@ applies `catchup` and `room:state` the same way: as a full replacement, never ad
 receive a catch-up when anyone joins, so applying it twice must change nothing.
 
 ```ts
-onJoin(id, state, room) {
-  if (!state.players.includes(id)) state.players.push(id);
-  if (!state.endsAt) state.endsAt = room.now() + MATCH_MS;          // the first player starts the clock
-  return picture(state, room.now());                                // { ball, holder, score, clock: { left } }
-},
-onLeave(id, state) {
-  state.players = state.players.filter((p) => p !== id);
-  if (state.holder === id) state.holder = 0;                        // the ball drops where it is
-  delete state.lastKick[String(id)];                                // and every per-player entry goes
-},
+onJoin(player) {
+  this.endsAt ||= this.room.now() + MATCH_MS;                       // the first player starts the clock
+  return this.picture(this.room.now());                             // { ball, holder, score, clock: { left } }
+}
+onLeave(player) {                                                   // the ball drops where it is, and every
+  if (this.holder === player) this.holder = 0; delete this.lastKick[String(player)];   // per-player entry goes
+}
 ```
 
-Send times as "ms left" or as `room.now()` deadlines, never as a page's own clock. Connection ids are for one
-visit and are reused: for anything kept longer (a board, a saved score) see `jxBindPlayerId` in the SDK docs.
+Send times as "ms left" or `this.room.now()` deadlines, never a page's own clock. Connection ids are reused: for
+anything kept longer (a board, a saved score) use `this.playerIdOf(player)`, the verified account (null: a guest).
 
 ## Ownership and hand-offs
 
@@ -185,12 +185,13 @@ jxRemoteScript.send('ball:kick', { x, z });   // delivered to the script's next 
 ## Rounds and resets
 
 - The script owns the round: its phase (`'lobby'`, `'starting'`, `'playing'`, `'roundOver'`) and its deadlines
-  live in the state and go out with the clock message.
+  live on `this` and go out with the clock message. When a round ends, call `this.endRound()`: `onRoundEnd()` returns
+  the round's record and the platform posts it to the game's leaderboard (`null`: nothing to record).
 - On the page, `useJxRoundReset(getPhase, subscribe)` from `@jazaix/jx-sdk-react` runs the platform's clean slate
   when the phase goes from a round back to the lobby. Register your own round objects with
   `registerJxRoundReset({ resetRound() { ... } })` (it returns the unregister): clear pools, marks and held items,
   but keep meshes and materials mounted so nothing compiles again.
-- The script resets its own state in the same edge: ball to the centre, score to 0 : 0, every per-round entry gone.
+- The script resets its own fields in the same edge: ball to the centre, score to 0 : 0, every per-round entry gone.
 - **Fresh builds:** `jxFreshBuild.setSafe(false)` while a round runs and `setSafe(true)` between rounds, so an open
   tab moves to a newer build only when nothing is lost. A game without rounds calls `setSafe(true)` once.
 
@@ -199,13 +200,12 @@ jxRemoteScript.send('ball:kick', { x, z });   // delivered to the script's next 
 Unit test the script under the platform's own runner, as the starter's `test/room-script.test.mjs` does:
 
 ```js
-import { createJxRemoteScriptRunner } from '@jazaix/jx-sdk';
+import { createJxRemoteScriptRunner, jxRoomScriptShape } from '@jazaix/jx-sdk/room-script';
+import roomScript from '../src/room-script/main.ts';
+assert.deepEqual(jxRoomScriptShape(roomScript).lines, []);   // every lifecycle method there and spelled right
 let now = 1_700_000_000_000; const out = [];   // a fake clock and everything the script sent
-const runner = createJxRemoteScriptRunner(remoteScript, {
-  send: (to, name, data) => out.push({ to, name, data }),
-  multicast: (name, data) => out.push({ to: 'all', name, data }),
-  now: () => now,
-});
+const runner = createJxRemoteScriptRunner(roomScript, { now: () => now,
+  send: (to, name, data) => out.push({ to, name, data }), multicast: (name, data) => out.push({ to: 'all', name, data }) });
 runner.create(); runner.playerJoined(1); runner.playerJoined(2);
 for (const id of [1, 2]) runner.pushClientMessage(id, 'ball:kick', { x: 0, z: 0 });
 now += 100; runner.step(0.1);
@@ -235,7 +235,7 @@ host). Open the address in **two private windows** (two tabs of one profile are 
 | a score counted twice, a sound played twice | an event applied as a delta, or a catch-up added on top; send state, carry counters |
 | a cheater teleports or scores from anywhere | the script trusted a position or a result; check every field against its own state |
 | two pages see a different "random" result | randomness on the page; roll in the script with its seed and send the result |
-| the script is refused, or a deadline never fires | `Date.now`, `Math.random` or a timer; use `room.now()`, the seed, deadlines in the state |
+| the script is refused, or a deadline never fires | `Date.now`, `Math.random` or a timer; use `this.room.now()`, the seed, deadlines on `this` |
 | lag, dropped messages | messages every frame; cap the rate per player and per object (a moving ball about 15 times a second, a body the script must know about 4), round numbers, send the rest only on change. The script queues at most 1024 messages |
 | a late joiner sees zeros | `onJoin` returned nothing, or the page ignores `catchup` |
 | a leaver's ball floats in the air | `onLeave` did not release what they held |

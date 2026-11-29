@@ -1,6 +1,6 @@
 {
   "name": "jazaix-skills",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "writtenFor": {
     "jazaix": "0.1.0",
     "@jazaix/jx-sdk": "0.1.0",
