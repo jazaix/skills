@@ -138,6 +138,15 @@ a missing or misspelled lifecycle method in one line. The jx-multiplayer-skill h
 A game with rounds also mounts `useJxRoundReset`, releases everything a round created when it ends, and calls
 `jxFreshBuild.setSafe(false)` while a round runs (the starter calls `setSafe(true)` once, because it has no rounds).
 
+**Scores** (one key, `goals`, for all three; the jx-multiplayer-skill's Scores has the code):
+
+- this match, on the platform's player list top right, CREW bots included: the script broadcasts its roster, the page
+  calls `useJxPlayerListRows(rows)`, and `<JxProvider playerListColumns={[{ key: 'goals', label: 'Goals' }]}
+  playerListSort="goals">` adds the column, most goals first;
+- all time, on the game page's board: `onRoundEnd()` returns the round record with the `goals` metric and `rank:
+  'goals'`, and `this.endRound()` posts it;
+- the board's columns: `jx settings board set --columns goals:Goals --rank goals`, then `jx settings publish` (ask).
+
 `jx dev` runs the room script on this computer too, in the dev room (it prints the address to open). `jx push`
 publishes the script with the page, and published rooms run it: each game's script in its own isolated worker, with
 a memory and time limit per tick. A room keeps the script it started with; new rooms get a new publish.

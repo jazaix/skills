@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_LINES = 250;
-const VERSION = '0.6.3';
+const VERSION = '0.6.4';
 const TEXT = /\.(md|json|mjs|js|txt|ya?ml)$/i;
 
 /** Each rule: a pattern tried on every line, and the reason printed when it matches. */

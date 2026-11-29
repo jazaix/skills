@@ -53,10 +53,9 @@ export default class SockerRoom extends JxRoomScript {
 
 On `this`: `this.players` (ids in the room), `this.room.now()` (room time, ms), `this.send(player, { name, data })`
 (that ONE player only), `this.broadcast({ name, data })` (every page), `this.playerIdOf(player)` (the VERIFIED
-account id, null for a guest), `this.log(...)` and `this.endRound()` (its record is posted to the leaderboard:
-`{ roundId, endedAt, metrics: [{ key, agg }], rank, players: [{ playerId, metrics }] }`). `jx check` names a
-misspelled or missing method in one line ("onJion is not a lifecycle method, did you mean onJoin?"). An older game's
-`src/remote-script/` (a `defineJxRemoteScriptService` object) still runs; `jx doctor` says how to move it.
+account id, null for a guest), `this.log(...)` and `this.endRound()` (the round's record, see Scores). `jx check`
+names a misspelled or missing method in one line ("onJion is not a lifecycle method, did you mean onJoin?"). An older
+game's `src/remote-script/` (a `defineJxRemoteScriptService` object) still runs; `jx doctor` says how to move it.
 
 ### The events table
 
@@ -71,11 +70,11 @@ export const ROOM_EVENT_BYTES = Object.freeze({
   'room:state': 0x70,  // S -> one  the room's picture  the answer to room:sync
   ball: 0x71,          // S -> all  { x, y, z, vx, vy, vz, holder }
   score: 0x72,         // S -> all  { blue, red, goal }
+  roster: 0x73,        // S -> all  { players: [{ id, name, bot, goals }] }   the player list's rows (see Scores)
 } as const);
 export const ROOM_EVENTS = defineJxRemoteScriptEvents(ROOM_EVENT_BYTES);
+// Bytes are 0 to 255. Retire an event by leaving its line: a page of the old build would misread a reused byte.
 ```
-
-Bytes are 0 to 255. Retire an event by leaving its line: a page of the old build would misread a reused byte.
 
 ### Rules the room host enforces
 
@@ -87,13 +86,10 @@ No Node API, no `require`, no `Date.now()` (use `this.room.now()`), no `Math.ran
 
 ```ts
 export function nextRand(s: { seed: number }): number {   // mulberry32; onStart seeds it: this.seed = room.now() | 0
-  let t = (s.seed = (s.seed + 0x6d2b79f5) | 0);
-  t = Math.imul(t ^ (t >>> 15), t | 1);
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  let t = (s.seed = (s.seed + 0x6d2b79f5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 ```
-
 - **A method that throws loses its own work** (the tick's other messages still run). Drop bad input, never throw.
 
 ### Authority: clients ask, the script decides
@@ -150,25 +146,21 @@ anything kept longer (a board, a saved score) use `this.playerIdOf(player)`, the
 
 ## Ownership and hand-offs
 
-One field names who holds a thing (`holder: 0` means nobody), and only the script changes it.
-
-The ball in a soccer game: a page sends `ball:kick` when its player reaches the ball. The script's `claimAt` gives
-it to them only if the ball is low and within reach of where they say they stand, they are not on the ground, they
-did not just kick it away, and the current carrier has had it at least a short guard time (so two players touching
-it in one tick do not swap it back and forth). The first valid message in the tick wins; the other asker gets a
-refusal. While carried, the carrier's page sends `ball:carry` a few times a second and the script moves the ball
-with them, checking the speed is possible. If the carrier goes quiet or leaves, the script releases the ball. A
-strike (`ball:strike`) is accepted only from the carrier or a player within reach, and the script computes the
-velocity itself from the aim and power it was sent, clamped. The same shape fits any contested thing: a pickup has
-`takenBy` and `respawnAt`, a door `openedBy` and `closesAt`.
+One field names who holds a thing (`holder: 0` means nobody), and only the script changes it. The ball in a soccer
+game: a page sends `ball:kick` when its player reaches the ball. `claimAt` gives it only if the ball is low and in
+reach of where they say they stand, they are up, they did not just kick it away, and the carrier has had it a short
+guard time (two players touching it in one tick do not swap it back and forth). The first valid ask in the tick wins;
+the other gets a refusal. The carrier's page sends `ball:carry` a few times a second and the script moves the ball
+with them (checking the speed is possible), and releases it when they go quiet or leave. A `ball:strike` counts only
+from the carrier or a player in reach; the script computes the velocity from the aim and power, clamped. Any contested
+thing has this shape: a pickup `takenBy` and `respawnAt`, a door `openedBy`, `closesAt`.
 
 ## Feel: instant for me, correct for everyone
 
-- **Show my own action at once.** When I kick, my page draws the ball leaving my foot immediately (with the same
-  ball rule the script uses, shared from `src/shared/`), and sends the ask. The script's answer corrects it: a
-  refusal puts the ball back, a confirmation is already where I drew it.
-- **Correct gently.** Keep the gap between what is drawn and what the script said as an offset that fades over a
-  few frames; snap only for a big jump (a kick-off, a catch-up).
+- **Show my own action at once.** When I kick, my page draws the ball leaving my foot (the script's ball rule, from
+  `src/shared/`) and sends the ask. A refusal puts the ball back; a confirmation is already where I drew it.
+- **Correct gently.** The gap to what the script said is an offset that fades over a few frames; snap only for a big
+  jump (a kick-off, a catch-up).
 - **Players are already smooth.** `<JxRemotePlayers>` interpolates them; never smooth them again on top.
 - **Script objects:** keep the script's latest sample and the time it arrived, and draw it rolled forward to now
   with the shared rule (a position plus a velocity is enough for a ball). Reuse the objects: no allocation per frame.
@@ -176,24 +168,37 @@ velocity itself from the aim and power it was sent, clamped. The same shape fits
   message is an action, carry a counter (`kick: 7`) and ignore one you already applied.
 
 ```ts
-import { jxRemoteScript } from '@jazaix/jx-sdk';
-// readBall checks every number: a bad message is dropped, not drawn. on() returns the unsubscribe.
+import { jxRemoteScript } from '@jazaix/jx-sdk';   // readBall checks every number: drop a bad message
 const off = jxRemoteScript.on('ball', (d) => { const b = readBall(d); if (b) setSample(b, performance.now()); });
-jxRemoteScript.send('ball:kick', { x, z });   // delivered to the script's next tick
+jxRemoteScript.send('ball:kick', { x, z });   // delivered to the script's next tick; off() unsubscribes
 ```
 
 ## Rounds and resets
 
 - The script owns the round: its phase (`'lobby'`, `'starting'`, `'playing'`, `'roundOver'`) and its deadlines
-  live on `this` and go out with the clock message. When a round ends, call `this.endRound()`: `onRoundEnd()` returns
-  the round's record and the platform posts it to the game's leaderboard (`null`: nothing to record).
-- On the page, `useJxRoundReset(getPhase, subscribe)` from `@jazaix/jx-sdk-react` runs the platform's clean slate
-  when the phase goes from a round back to the lobby. Register your own round objects with
-  `registerJxRoundReset({ resetRound() { ... } })` (it returns the unregister): clear pools, marks and held items,
-  but keep meshes and materials mounted so nothing compiles again.
+  live on `this` and go out with the clock message. When a round ends, call `this.endRound()` (Scores, below).
+- On the page, `useJxRoundReset(getPhase, subscribe)` (`@jazaix/jx-sdk-react`) runs the platform's clean slate when
+  the phase goes from a round back to the lobby. `registerJxRoundReset({ resetRound() { ... } })` adds yours (returns
+  the unregister): clear pools, marks and held items, but keep meshes and materials mounted so nothing compiles again.
 - The script resets its own fields in the same edge: ball to the centre, score to 0 : 0, every per-round entry gone.
 - **Fresh builds:** `jxFreshBuild.setSafe(false)` while a round runs and `setSafe(true)` between rounds, so an open
   tab moves to a newer build only when nothing is lost. A game without rounds calls `setSafe(true)` once.
+
+## Scores: one key (`goals` here) for the three places a score shows
+
+- **This match, the in-game player list** (top right): the script broadcasts `roster` when a number changes and the
+  page passes the rows on. A human's id adds to their own row, any other id is a row (`isBot: true`: the CREW badge).
+- **All time, the game page's board:** `onRoundEnd()` returns `{ roundId, endedAt, metrics: [{ key: 'goals', agg:
+  'sum' }], rank: 'goals', players: [{ playerId: this.playerIdOf(p), metrics: { goals } }] }` (accounts only: a guest
+  or a bot has no id; `null` records nothing) and `this.endRound()` posts it.
+- **Its columns** are a game setting: `jx settings board set --columns goals:Goals --rank goals`, then
+  `jx settings publish` (it makes settings live: ask the human first).
+
+```tsx
+const SCORES = [{ key: 'goals', label: 'Goals' }] as const;   // the board's column shape: key, label, format?
+<JxProvider client={client} playerListColumns={SCORES} playerListSort="goals">   // most goals first
+useJxPlayerListRows(rows);   // inside it; rows checked from `roster`: [{ id, name, isBot, stats: { goals } }]
+```
 
 ## Testing
 
@@ -207,19 +212,14 @@ let now = 1_700_000_000_000; const out = [];   // a fake clock and everything th
 const runner = createJxRemoteScriptRunner(roomScript, { now: () => now,
   send: (to, name, data) => out.push({ to, name, data }), multicast: (name, data) => out.push({ to: 'all', name, data }) });
 runner.create(); runner.playerJoined(1); runner.playerJoined(2);
-for (const id of [1, 2]) runner.pushClientMessage(id, 'ball:kick', { x: 0, z: 0 });
-now += 100; runner.step(0.1);
+for (const id of [1, 2]) runner.pushClientMessage(id, 'ball:kick', { x: 0, z: 0 }); now += 100; runner.step(0.1);
 // exactly one holder; the other got a refusal; junk (null, 'x', NaN) changes nothing
-```
-
-```bash
-jx dev                 # runs the page and the room script on this computer; open the room address it prints
-jx publish preview     # published rooms run it too (a room keeps the script it started with)
 ```
 
 `jx dev` runs the script locally for every game that has one, rebuilds and restarts it on each save, and the address
 it prints joins its room (`"localRoomScript": false` in `jx.json` turns that off for a game that runs its own room
-host). Open the address in **two private windows** (two tabs of one profile are the same guest) and check:
+host); published rooms run it too (a room keeps the script it started with). Open the address in **two private
+windows** (two tabs of one profile are the same guest) and check:
 
 1. Both windows see the same ball, score and clock, at the same moment.
 2. Both reach the ball at once: exactly one gets it, and the other's screen corrects without a jump.

@@ -13,7 +13,7 @@ yet, the skill says "not available yet".
 | Skill | Use it when |
 |---|---|
 | `jx-start-skill` | meant to be always installed: what Jazaix is, the commands, the working loop, the safety rules for agents, and which skill to load next |
-| `jx-multiplayer-skill` | installed in every game: what is local, what the platform shares (players) and what the room script owns (a ball, a score, a clock, rounds, pickups); the events table, catch-up, validating input, ownership, feel, rounds, testing with two windows |
+| `jx-multiplayer-skill` | installed in every game: what is local, what the platform shares (players) and what the room script owns (a ball, a score, a clock, rounds, pickups); the events table, catch-up, validating input, ownership, feel, rounds, scores (the player list and the all-time board), testing with two windows |
 | `jx-new-game-skill` | building on the Baseplate starter (`jx create`): the folder, the world and parts, players, rules and rounds, the tests and the STARTER switch, loading before Play, publishing |
 | `jx-existing-game-skill` | bringing an existing three.js or Vite game onto Jazaix (`jx init`): what it changes, the SDK hookup, names, multiplayer basics, loading before Play, publishing, common problems |
 

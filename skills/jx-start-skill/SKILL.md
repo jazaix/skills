@@ -44,6 +44,7 @@ jx check          # checks the folder the way a publish does
 jx link [name]    # connect this folder to a game you own, without publishing
 jx asset create <file>    # upload a model, texture, sound or data file as a game asset
 jx settings       # the game's settings that are not published yet
+jx settings board set --columns goals:Goals --rank goals   # the game page's all-time board (then jx settings publish)
 jx shot [id]      # take a publish's picture again
 jx pictures       # the thumbnail, mark and hero slideshow: thumb <file>, mark <file>, hero add <file...>
                   # (JPEG, PNG, WebP or GIF, 5 MB, 64 to 8000 px; saved to the working copy, jx settings publish)
