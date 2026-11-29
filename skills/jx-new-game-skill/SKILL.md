@@ -192,3 +192,21 @@ you yet, `jx dev` says so in one line: publish a preview with `jx publish previe
 
 Every live publish records the `version` from `package.json`, and a version a live publish already had is bumped for you.
 Commit that change. An open tab moves to a newer build at a moment the game calls safe.
+
+## The game's pictures
+
+The thumbnail (the card on the home grid and the game page), the mark (the small logo on its link card) and the
+hero slideshow of the game page are settings of the game, changed with `jx pictures` in the game's folder:
+
+```bash
+jx pictures                      # what is set now: addresses, sizes, what is not live yet
+jx pictures thumb <file>         # the thumbnail (--light: the light theme's)
+jx pictures mark <file>          # the mark, kept with its transparency
+jx pictures hero add <file...>   # hero pictures (--at <n>, --focus "50% 70%"); hero rm <n>, hero order 3,1,2
+jx pictures shot                 # the publish's 1280x720 card picture as the thumbnail
+```
+
+Files are JPEG, PNG, WebP or GIF, at most 5 MB, 64 to 8000 pixels a side; the hero takes up to 16 entries. Each
+file is checked first and refused with the reason. A change is saved to the working copy of the settings: players
+see it after `jx settings publish`, which makes it live, so ask the human first. The share image (the link card)
+is drawn from the first hero picture, else the thumbnail, with the mark, the name and the tagline.

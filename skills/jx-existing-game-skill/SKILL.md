@@ -140,6 +140,11 @@ jx publish live      # publish live (the game's main address), only when the hum
 output holds a second SDK or two copies of three.js or React, and when a key is written into a file that would
 be published.
 
+The game's thumbnail, mark and hero slideshow are settings, not files of the page: `jx pictures thumb <file>`,
+`jx pictures mark <file>`, `jx pictures hero add <file...>` (JPEG, PNG, WebP or GIF, at most 5 MB, 64 to 8000 px a
+side, up to 16 hero entries). They are saved to the working copy; `jx settings publish` makes them live (ask the
+human first).
+
 Not available yet: the platform does not serve the SDK file on published addresses. Until it does, `jx check`
 warns `sdk_not_served`, `jx publish preview` keeps the upload a preview, and `jx publish live` stops with `sdk_not_served` and
 leaves the live publish unchanged. That is expected, not a bug in the game.
