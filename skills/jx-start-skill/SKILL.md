@@ -47,7 +47,7 @@ jx settings       # the game's settings that are not published yet
 jx settings board set --columns goals:Goals --rank goals   # the game page's all-time board (then jx settings publish)
 jx shot [id]      # take a publish's picture again
 jx pictures       # the thumbnail, mark and hero slideshow: thumb <file>, mark <file>, hero add <file...>
-                  # (JPEG, PNG, WebP or GIF, 5 MB, 64 to 8000 px; saved to the working copy, jx settings publish)
+                  # (JPEG, PNG, WebP or GIF, 5 MB, 64 to 8000 px; live at once: ask the human first)
 jx status        # who is signed in, which games run here and on which port, this folder's setup
 jx logs --dev <game>      # the output of a game running in the background
 jx help [command] # the commands, or one command with examples
@@ -79,7 +79,7 @@ anything an agent starts through them is refused if it tries to publish live.
 
 ## Safety rules for agents
 
-- **Never publish live without the human's yes.** That covers `jx publish live`, `jx promote`, `jx rollback` and `jx settings publish` (it makes settings and pictures live).
+- **Never publish live without the human's yes.** That covers `jx publish live`, `jx promote`, `jx rollback` and `jx settings publish` (it makes settings live), and `jx pictures` (pictures go live at once).
   Never add `--yes` to one of them on your own: without a terminal they stop and ask for it on purpose.
 - **Never commit `.jx/` or `jx.config.js`.** They are local files and are in `.gitignore`. `jx.json` is
   committed; it holds no secret.
