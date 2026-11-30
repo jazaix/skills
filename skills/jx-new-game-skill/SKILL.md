@@ -15,7 +15,7 @@ It is a Vite and React app in TypeScript. The platform comes from two installed 
 ## Make one
 
 Ask the human for the game's name first. The name given to `jx create` becomes the game's permanent name at the
-first `jx dev` or `jx push`, and each account can have only a few games. Never make one up.
+first `jx dev` or `jx publish preview`, and each account can have only a few games. Never make one up.
 
 ```bash
 jx create <name-the-human-chose>                  # the empty starter
@@ -33,7 +33,7 @@ The name is the folder's name and the game's name: 3 to 40 characters, lowercase
 ```
 index.html              the home page at /: PLAY and the live room list
 game.html               the game at /game
-src/shared/game.ts      the game's identity: slug, title, tagline, dev port      <- change first
+jx.json                 the game's id (slug), its settings and its files         <- change first
 src/world/world.ts      the world as data: floor size, spawn pad, play area      <- make it yours
 src/world/parts.ts      the objects placed in the world, one line each           <- make it yours
 src/world/World.tsx     sky, floor, spawn pad, parts (platform components only)
@@ -46,7 +46,7 @@ src/App.tsx             the shell: provider, loading gate, canvas
 src/home/home.css       the home page's colours
 test/                   the game's own tests (the platform's checks come from the packages: jx check)
 vite.config.ts          the platform's Vite plugin with this game's identity
-jx.json                 what a publish builds and uploads; its "files" block names the key files:
+jx.json "files"         the key files: page, roomScript, dist, icon, and the pictures and levels:
                         { "page": "index.html", "roomScript": "src/room-script/main.ts", "dist": "dist" }
 ```
 
@@ -55,8 +55,11 @@ jx.json                 what a publish builds and uploads; its "files" block nam
 
 ## Change the world
 
-1. **Identity first.** `src/shared/game.ts`: `GAME_SLUG`, `GAME_TITLE`, `GAME_TAGLINE`, `GAME_DEV_PORT`. Keep the
-   slug the same in `package.json` and `jx.json`. `npm test` tells you what you missed.
+1. **Identity first.** `jx.json`: `slug`, and `settings` with `name` (the title), `tagline` and `description`. Keep
+   the slug the same in `package.json`. The pages say `%GAME_TITLE%` and the code reads `import { game } from
+   'virtual:jx-game'`: never a `GAME_TITLE` constant (an older starter keeps one in `src/shared/game.ts`: move it
+   into `jx.json` `settings.name`). The icon is `files.icon`, inlined by the build: never paste one (base64 or not)
+   into `index.html` or `game.html`. `npm test` tells you what you missed.
 2. **The floor and the pad.** `src/world/world.ts`: `FLOOR_SIZE` (metres), `SPAWN_PAD` (position, width, depth),
    `BOUNDS` (invisible walls just inside the edge, and `floorY`, the net that puts a fallen player back on the pad).
 3. **Parts.** `src/world/parts.ts` holds a list of `JxPart`. The platform draws it (`<JxParts>`) and makes it solid
@@ -145,11 +148,14 @@ A game with rounds also mounts `useJxRoundReset`, releases everything a round cr
   playerListSort="goals">` adds the column, most goals first;
 - all time, on the game page's board: `onRoundEnd()` returns the round record with the `goals` metric and `rank:
   'goals'`, and `this.endRound()` posts it;
-- the board's columns: `jx settings board set --columns goals:Goals --rank goals`, then `jx settings publish` (ask).
+- the board: the script declares it, `export const BOARD = { metrics: [{ key: 'goals', agg: 'sum' }], rank:
+  'goals' }`, and its columns are `jx.json` `settings.leaderboard` (`{ columns: [{ key: 'goals', label: 'Goals' }],
+  rank: 'goals' }`). `this.keepPlaying()` is true while the platform keeps the room playing with crew.
 
-`jx dev` runs the room script on this computer too, in the dev room (it prints the address to open). `jx push`
-publishes the script with the page, and published rooms run it: each game's script in its own isolated worker, with
-a memory and time limit per tick. A room keeps the script it started with; new rooms get a new publish.
+`jx dev` runs the room script on this computer too, in the dev room (it prints the address to open).
+`jx publish preview` publishes the script with the page, and published rooms run it: each game's script in its own isolated worker, with
+a memory and time limit per tick. A room keeps the script it started with; new rooms get a new publish. Studio's
+room status says only what the platform knows: believe it.
 
 ## Tests and the platform checks
 
@@ -192,30 +198,41 @@ per-frame code, scenery that never moves stays static, and nothing blocks a fram
 
 ```bash
 jx dev               # play locally; a second private window is a second player
-jx publish preview   # publish preview: builds, checks, uploads, prints its own link to check (jx push)
-jx publish live      # publish live (the game's main address), only when the human says so (asks once)
+git commit           # commit first: a publish lists the files that are not committed
+jx publish preview   # publish preview: builds, checks, uploads, prints its own link to check
+jx publish preview --branch <name>   # a preview of another branch's last commit
+jx publish live      # publish live from main, only when the human says so (asks once)
 ```
 
-The first `jx dev` or `jx push` registers the game under the name in `jx.json`. If the platform has no dev rooms for
+Studio's Publish preview builds the last commit, so never let the human publish while you are mid-edit: commit, or
+tell them you are not done. Live comes only from the live branch (`settings.liveBranch`, `main`); on another branch
+`jx publish live` offers "Merge into main and publish live". "No changes" means the build equals the newest publish.
+The platform packages are plain-version pins (with `.npmrc`): update them with `jx upgrade`, then `jx install` repairs
+a stale lockfile; never hand-edit `package-lock.json`, and leave jx's local kit pins out of commits.
+
+The first `jx dev` or `jx publish preview` registers the game under the name in `jx.json`. If the platform has no dev rooms for
 you yet, `jx dev` says so in one line: publish a preview with `jx publish preview` and play on the link it prints.
 
 Every live publish records the `version` from `package.json`, and a version a live publish already had is bumped for you.
 Commit that change. An open tab moves to a newer build at a moment the game calls safe.
 
-## The game's pictures
+## The game's content and pictures
 
-The thumbnail (the card on the home grid and the game page), the mark (the small logo on its link card) and the
-hero slideshow of the game page are settings of the game, changed with `jx pictures` in the game's folder:
+The repo owns the game's content, in `jx.json`. `settings`: `name`, `tagline`, `description`, `emoji`, `howToPlay`,
+`maturity`, `discord`, `roomSize`, `watchers`, `leaderboard`, `keepPlaying`, `liveBranch`. `files`: `page`,
+`roomScript`, `icon`, `thumbnail` (the card), `thumbnailLight`, `mark` (the small logo), `hero` (the game page's
+slideshow, a list, up to 16, GIFs allowed), `shareCard` (optional: else the platform draws the link card), `levels`.
+Studio shows them read-only; only the Name and the Slug are edited there, and a Studio name change is written back
+into `jx.json` at the next publish. A preview carries them; the human's live publish makes them the game's.
 
 ```bash
 jx pictures                      # what is set now: addresses, sizes, what is not live yet
-jx pictures thumb <file>         # the thumbnail (--light: the light theme's)
-jx pictures mark <file>          # the mark, kept with its transparency
-jx pictures hero add <file...>   # hero pictures (--at <n>, --focus "50% 70%"); hero rm <n>, hero order 3,1,2
+jx pictures <kind> <file>        # saves the file in the repo and names it in jx.json (--now also publishes it)
+                                 # kinds: thumbnail, thumbnail-light, mark, icon, hero, share-card
 jx pictures shot                 # the publish's 1280x720 card picture as the thumbnail
 ```
 
-Files are JPEG, PNG, WebP or GIF, at most 5 MB, 64 to 8000 pixels a side; the hero takes up to 16 entries. Each
-file is checked first and refused with the reason. A change is saved to the working copy of the settings: players
-see it after `jx settings publish`, which makes it live, so ask the human first. The share image (the link card)
-is drawn from the first hero picture, else the thumbnail, with the mark, the name and the tagline.
+Files are JPEG, PNG, WebP or GIF (the icon: SVG or a square PNG), at most 5 MB, 64 to 8000 pixels a side.
+**Next kit:** the picture and level files in `jx.json`, Studio's read-only view and `jx pictures` saving into the
+repo land with the next kit. Until then `jx pictures thumb|mark|icon <file>` and `hero add <file...>` upload at once
+and the picture goes live: ask the human first.

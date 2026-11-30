@@ -98,7 +98,7 @@ Events and state:
 
 ## 4. Names
 
-- **The game's name** is asked once, by the first `jx dev` or `jx push`, and written into `jx.json` as `slug`. It is
+- **The game's name** is asked once, by the first `jx dev` or `jx publish preview`, and written into `jx.json` as `slug`. It is
   3 to 40 characters (lowercase letters, digits, dashes, starting with a letter) and is permanent: let the human
   choose it. `jx link <name>` connects the folder to a game they already own.
 - **A player's name**: `resolveJxPlayerName().name` gives the signed-in account's name, else the stored guest name,
@@ -132,18 +132,24 @@ network or on loading, and keep the camera steady (it does not follow a walk bob
 
 ```bash
 jx check             # errors stop a publish; warnings are advice
-jx publish preview   # publish preview: builds, checks, uploads, prints its own link to check (jx push)
-jx publish live      # publish live (the game's main address), only when the human says so (asks once)
+git commit           # commit first: a publish lists the files that are not committed
+jx publish preview   # publish preview: builds, checks, uploads, prints its own link to check
+jx publish live      # publish live from main, only when the human says so (asks once)
 ```
+
+Never let the human publish while you are mid-edit: commit, or tell them you are not done. Previews come from any
+branch (`jx publish preview --branch <name>`); live comes only from the live branch (`jx.json` `settings.liveBranch`,
+`main`). Folder paths never leave this computer.
 
 `check` fails when the tags are missing, in the wrong order or at another version than `jx.json` pins, when the
 output holds a second SDK or two copies of three.js or React, and when a key is written into a file that would
 be published.
 
-The game's thumbnail, mark and hero slideshow are settings, not files of the page: `jx pictures thumb <file>`,
-`jx pictures mark <file>`, `jx pictures hero add <file...>` (JPEG, PNG, WebP or GIF, at most 5 MB, 64 to 8000 px a
-side, up to 16 hero entries). They go live at once on the game's
-pages (ask the human first).
+The repo owns the game's content: `jx.json` `settings` (name is the title, tagline, description, roomSize,
+leaderboard, liveBranch and the rest) and `files` (the icon, thumbnail, mark, hero list, optional shareCard). Studio
+shows them read-only; only the Name and the Slug are edited there. `jx pictures <kind> <file>` saves a picture in the
+repo and names it in `jx.json` (`--now` also publishes it); JPEG, PNG, WebP or GIF, at most 5 MB, up to 16 hero
+entries. **Next kit:** until it lands, `jx pictures` uploads at once and the picture goes live: ask the human first.
 
 Not available yet: the platform does not serve the SDK file on published addresses. Until it does, `jx check`
 warns `sdk_not_served`, `jx publish preview` keeps the upload a preview, and `jx publish live` stops with `sdk_not_served` and

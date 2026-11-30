@@ -32,7 +32,7 @@ available yet there (they need the `@jazaix/jx-sdk` package, as in a game made w
 ## The room script
 
 Code that runs once per room on the platform's room host: ONE class at the fixed path `src/room-script/main.ts`
-(`jx.json` `"files": { "page", "roomScript", "dist" }` names it; `jx sync` adds that block to an older game).
+(`jx.json` `"files": { "page", "roomScript", "dist" }` names it; `jx upgrade` adds that block to an older game).
 `jx create <name> --room-script` starts with the smallest one; adding one later, copy its four pieces from such a
 project (the script, `src/shared/room-events.ts`, `src/net/room-script.ts`, and `src/App.tsx`'s `<JxRemoteScriptNet
 script={roomScript} serverHosted handshake={ROOM_HANDSHAKE} />` and `script:catchup` phase), `"starter": false`.
@@ -53,9 +53,10 @@ export default class SockerRoom extends JxRoomScript {
 
 On `this`: `this.players` (ids in the room), `this.room.now()` (room time, ms), `this.send(player, { name, data })`
 (that ONE player only), `this.broadcast({ name, data })` (every page), `this.playerIdOf(player)` (the VERIFIED
-account id, null for a guest), `this.log(...)` and `this.endRound()` (the round's record, see Scores). `jx check`
-names a misspelled or missing method in one line ("onJion is not a lifecycle method, did you mean onJoin?"). An older
-game's `src/remote-script/` (a `defineJxRemoteScriptService` object) still runs; `jx doctor` says how to move it.
+account id, null for a guest), `this.keepPlaying()` (`room.keepPlaying()`: true while the platform keeps this room
+playing with crew), `this.log(...)` and `this.endRound()` (see Scores). `jx check` names a misspelled method in one
+line. An older `src/remote-script/` still runs; `jx doctor` says how to move it. Studio's room status says only what
+the platform knows: never tell the human the script runs when it says it does not.
 
 ### The events table
 
@@ -191,8 +192,9 @@ jxRemoteScript.send('ball:kick', { x, z });   // delivered to the script's next 
 - **All time, the game page's board:** `onRoundEnd()` returns `{ roundId, endedAt, metrics: [{ key: 'goals', agg:
   'sum' }], rank: 'goals', players: [{ playerId: this.playerIdOf(p), metrics: { goals } }] }` (accounts only: a guest
   or a bot has no id; `null` records nothing) and `this.endRound()` posts it.
-- **Its columns** are a game setting: `jx settings board set --columns goals:Goals --rank goals`, then
-  `jx settings publish` (it makes settings live: ask the human first).
+- **Declare the board** in the script, `export const BOARD = { metrics: [{ key: 'goals', agg: 'sum' }], rank: 'goals' }`
+  (a publish carries it before any round). **Its columns** are `jx.json` `settings.leaderboard`: `{ columns: [{ key:
+  'goals', label: 'Goals' }], rank: 'goals' }`; commit it, and the human's live publish makes it the game's.
 
 ```tsx
 const SCORES = [{ key: 'goals', label: 'Goals' }] as const;   // the board's column shape: key, label, format?
@@ -203,7 +205,6 @@ useJxPlayerListRows(rows);   // inside it; rows checked from `roster`: [{ id, na
 ## Testing
 
 Unit test the script under the platform's own runner, as the starter's `test/room-script.test.mjs` does:
-
 ```js
 import { createJxRemoteScriptRunner, jxRoomScriptShape } from '@jazaix/jx-sdk/room-script';
 import roomScript from '../src/room-script/main.ts';
@@ -241,7 +242,6 @@ windows** (two tabs of one profile are the same guest) and check:
 | a leaver's ball floats in the air | `onLeave` did not release what they held |
 
 ## Other skills
-
 | The task | Load |
 |---|---|
 | a game made with `jx create`: the world, parts, players, tests, publishing | `jx-new-game-skill` |

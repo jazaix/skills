@@ -22,8 +22,9 @@ jx init           # set up a game you already have (safe to run again)
 jx start <game>   # play it on this computer in the background; prints its address
 jx stop <game>    # stop it
 jx dev            # play it in this terminal instead (Ctrl-C stops it)
-jx publish preview # publish preview: its own link to check; players see nothing (jx push)
-jx publish live    # publish live: the game's main address serves it (asks once)
+jx publish preview # publish preview: its own link to check; players see nothing
+jx publish preview --branch <name>  # preview another branch's last commit (this folder is untouched)
+jx publish live    # publish live, the human's only: from the live branch (main), asks once
 ```
 
 Looking at what is published:
@@ -34,6 +35,8 @@ jx inspect <id>           # one publish: status, addresses, steps (--logs adds i
 jx logs [id]              # a publish's build log, the newest by default
 jx rollback [id]          # put the previous live publish back (asks once)
 jx open                   # the game's page in Studio, the creators' site
+jx publish delete <id>    # a preview stops answering (files kept); jx publish restore <id> brings it back
+jx publish offline        # the live address shows the offline page; jx publish online brings it back
 ```
 
 The rest:
@@ -43,17 +46,23 @@ jx doctor         # checks this machine, the sign-in, the folder, the build; one
 jx check          # checks the folder the way a publish does
 jx link [name]    # connect this folder to a game you own, without publishing
 jx asset create <file>    # upload a model, texture, sound or data file as a game asset
-jx settings       # the game's settings that are not published yet
-jx settings board set --columns goals:Goals --rank goals   # the game page's all-time board (then jx settings publish)
+jx settings       # the game's settings: jx.json "settings" and what the platform has
+jx settings set roomSize 8   # writes one setting into jx.json (--now also saves it on the platform)
 jx shot [id]      # take a publish's picture again
-jx pictures       # the thumbnail, mark and hero slideshow: thumb <file>, mark <file>, hero add <file...>
-                  # (JPEG, PNG, WebP or GIF, 5 MB, 64 to 8000 px; live at once: ask the human first)
+jx pictures <kind> <file>    # thumbnail, thumbnail-light, mark, icon, hero, share-card: see "The game's content"
+jx prompt <kind>  # a prompt for an AI agent: build, checklist, debug, performance, pictures, new
+jx upgrade        # update this game's platform packages, after showing what changes (it was jx sync)
+jx install        # install the packages; after jx upgrade it repairs a stale lockfile
 jx status        # who is signed in, which games run here and on which port, this folder's setup
 jx logs --dev <game>      # the output of a game running in the background
+jx about          # the Jazaix mark and the version
+jx delete <game>  # remove a game (many questions; restorable for 30 days): the human's only
 jx help [command] # the commands, or one command with examples
 ```
 
-`jx` alone prints the short help. It never publishes: publishing is always `jx push`.
+`jx` alone prints the short help. It never publishes: publishing is always `jx publish preview` (or `live`).
+`jx show` lists the games; pick one, then Develop... > "Copy a prompt for your AI agent" > Keep building for the
+prompt with its full context (the same as `jx prompt build`).
 
 Every command takes `--json` (one JSON object on stdout, never a question) and `--yes` (never ask; by itself it
 still publishes a preview only).
@@ -66,9 +75,41 @@ still publishes a preview only).
 3. **Confirm.** Run `jx init` again: it re-checks the folder and changes nothing that is already right.
    Then the project's tests, when it has them (`npm test`, `npm run typecheck`).
 4. **Publish local.** `jx start <game>` (runs it on this computer, opens your browser), then open the address it prints. Open a second private window to see a second player.
-5. **Publish preview.** `jx publish preview` (or `jx push`). It prints its own link to check; players see nothing. Share that link with the human to try.
+5. **Commit, then publish preview.** Commit your change first: a publish lists the files that are not committed, and
+   a publish started in Studio builds the last commit. Then `jx publish preview`. It prints its own link to check;
+   players see nothing. Share that link with the human to try. "No changes" means the build is the same as the
+   newest publish: nothing was sent.
 6. **Live only when the human says so.** `jx publish live` makes the game's main address serve it (from a preview: `jx promote <id>`, Push to live). Who can find the game is its state (`jx state`). Run it only after the human
-   has said yes to that publish, in their own words.
+   has said yes to that publish, in their own words. Live comes only from the live branch (`jx.json`
+   `settings.liveBranch`, `main` by default): on another branch it offers "Merge into main and publish live". Live
+   from Studio is not offered without a terminal.
+
+## Publishing honestly
+
+- **Never let a publish happen while you are mid-edit.** Commit, or tell the human you are not done before they
+  publish. Studio builds the last commit, so uncommitted work is not in it; Studio lists the uncommitted files and,
+  once they are committed, says "Committed these since? Publish again (jx publish preview)".
+- The local kit pins `jx` writes into `package.json`, `package-lock.json` and `.npmrc` are not your changes and never
+  count as uncommitted: leave them out of your commits. Never hand-edit `package-lock.json`: after `jx upgrade`,
+  `jx install` repairs it. The platform packages are pinned to plain versions, with `.npmrc`.
+- Folder paths never leave this computer: the platform knows the computer's name, not where the game is on it.
+
+## The game's content lives in the repo
+
+`jx.json` is the source of the game's content. `settings`: `name` (the title), `tagline`, `description`, `emoji`,
+`howToPlay`, `maturity`, `discord`, `roomSize`, `watchers`, `leaderboard`, `keepPlaying`, `liveBranch`. `files`:
+`page`, `roomScript`, `icon`, `thumbnail`, `thumbnailLight`, `mark`, `hero` (a list), `shareCard` (optional: else the
+platform draws the link card), `levels`. Studio shows them read-only; only the Name and the Slug are edited in Studio,
+and a Studio name change is written back into `jx.json` at the next publish. Change the rest in the repo, commit,
+publish: a preview carries them, a live publish makes them the game's.
+
+- `jx pictures <kind> <file>` saves the file in the repo and updates `jx.json` `files`; `--now` also publishes it.
+- The icon is `files.icon`; the build inlines it. Never paste an icon (base64 or not) into `index.html` or
+  `game.html`. The title is `settings.name`: the pages say `%GAME_TITLE%` and the code reads
+  `import { game } from 'virtual:jx-game'`. No `GAME_TITLE` constant of your own.
+- **Next kit:** the picture and level files in `jx.json`, Studio's read-only view and `jx pictures` saving into the
+  repo land with the next kit. Until then `jx pictures` uploads at once and the picture goes live: ask the human
+  first.
 
 ## Agent tools
 
@@ -79,7 +120,9 @@ anything an agent starts through them is refused if it tries to publish live.
 
 ## Safety rules for agents
 
-- **Never publish live without the human's yes.** That covers `jx publish live`, `jx promote`, `jx rollback` and `jx settings publish` (it makes settings live), and `jx pictures` (pictures go live at once).
+- **Never publish live without the human's yes.** That covers `jx publish live`, `jx promote`, `jx rollback`,
+  `jx publish offline` and `online`, `jx delete`, `jx settings publish` (it makes settings live), and any
+  `--now` (it publishes at once), and `jx pictures` until the next kit (it goes live at once).
   Never add `--yes` to one of them on your own: without a terminal they stop and ask for it on purpose.
 - **Never commit `.jx/` or `jx.config.js`.** They are local files and are in `.gitignore`. `jx.json` is
   committed; it holds no secret.
@@ -119,7 +162,7 @@ Each failure is one line that says what to do; `--json` adds a `code`. Common on
 | Line or code | What to do |
 |---|---|
 | `not_logged_in` | `jx login` (the human approves it in the browser) |
-| `name_required` | ask the human for the game's name, then `jx push --name <name>` |
+| `name_required` | ask the human for the game's name, then `jx publish preview --name <name>` |
 | `check_failed` | run `jx check` and fix the first error it lists |
 | `build_failed` | run the build yourself (`npm run build`) and fix it |
 | `deps_missing` | `npm install` |
