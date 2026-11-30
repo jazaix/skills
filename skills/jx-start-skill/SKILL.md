@@ -46,7 +46,7 @@ jx asset create <file>    # upload a model, texture, sound or data file as a gam
 jx settings       # the game's settings that are not published yet
 jx settings board set --columns goals:Goals --rank goals   # the game page's all-time board (then jx settings publish)
 jx shot [id]      # take a publish's picture again
-jx pictures       # the thumbnail, mark and hero slideshow: thumb <file>, mark <file>, hero add <file...>
+jx pictures       # the thumbnail, mark, hero slideshow and icon: thumb <file>, mark <file>, hero add <file...>, icon <file>
                   # (JPEG, PNG, WebP or GIF, 5 MB, 64 to 8000 px; live at once: ask the human first)
 jx status        # who is signed in, which games run here and on which port, this folder's setup
 jx logs --dev <game>      # the output of a game running in the background

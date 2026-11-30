@@ -143,7 +143,9 @@ be published.
 The game's thumbnail, mark and hero slideshow are settings, not files of the page: `jx pictures thumb <file>`,
 `jx pictures mark <file>`, `jx pictures hero add <file...>` (JPEG, PNG, WebP or GIF, at most 5 MB, 64 to 8000 px a
 side, up to 16 hero entries). They go live at once on the game's
-pages (ask the human first).
+pages (ask the human first). The icon is `jx pictures icon <file>`: a square SVG, simple at 16 px (or a square PNG of
+64 px or more). Name it in jx.json `"files": { "icon": "..." }` too: a game built with the Jazaix vite plugin gets it
+inlined into its pages, and `jx publish` uploads it. Without one, an icon is made from the name.
 
 Not available yet: the platform does not serve the SDK file on published addresses. Until it does, `jx check`
 warns `sdk_not_served`, `jx publish preview` keeps the upload a preview, and `jx publish live` stops with `sdk_not_served` and

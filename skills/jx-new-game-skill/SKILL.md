@@ -55,8 +55,10 @@ jx.json                 what a publish builds and uploads; its "files" block nam
 
 ## Change the world
 
-1. **Identity first.** `src/shared/game.ts`: `GAME_SLUG`, `GAME_TITLE`, `GAME_TAGLINE`, `GAME_DEV_PORT`. Keep the
-   slug the same in `package.json` and `jx.json`. `npm test` tells you what you missed.
+1. **Identity first.** jx.json is the game's identity, read at build: `settings.name` IS the title (the build fills
+   the page's title from it), with `settings.tagline` and `files.icon`. In code, read it with
+   `import { game } from 'virtual:jx-game'` (`game.name`), not a constant. `src/shared/game.ts` keeps the slug and
+   the dev port. Keep the slug the same in `package.json` and `jx.json`. `npm test` tells you what you missed.
 2. **The floor and the pad.** `src/world/world.ts`: `FLOOR_SIZE` (metres), `SPAWN_PAD` (position, width, depth),
    `BOUNDS` (invisible walls just inside the edge, and `floorY`, the net that puts a fallen player back on the pad).
 3. **Parts.** `src/world/parts.ts` holds a list of `JxPart`. The platform draws it (`<JxParts>`) and makes it solid
@@ -211,6 +213,7 @@ hero slideshow of the game page are settings of the game, changed with `jx pictu
 jx pictures                      # what is set now: addresses, sizes, what is not live yet
 jx pictures thumb <file>         # the thumbnail (--light: the light theme's)
 jx pictures mark <file>          # the mark, kept with its transparency
+jx pictures icon <file>          # the icon: a square SVG, simple at 16 px (tab, Studio, the playground)
 jx pictures hero add <file...>   # hero pictures (--at <n>, --focus "50% 70%"); hero rm <n>, hero order 3,1,2
 jx pictures shot                 # the publish's 1280x720 card picture as the thumbnail
 ```
@@ -218,4 +221,7 @@ jx pictures shot                 # the publish's 1280x720 card picture as the th
 Files are JPEG, PNG, WebP or GIF, at most 5 MB, 64 to 8000 pixels a side; the hero takes up to 16 entries. Each
 file is checked first and refused with the reason. A change is saved to the working copy of the settings: players
 see it after `jx settings publish`, which makes it live, so ask the human first. The share image (the link card)
-is drawn from the first hero picture, else the thumbnail, with the mark, the name and the tagline.
+is drawn from the first hero picture, else the thumbnail, with the mark, the name and the tagline. The icon is a
+square SVG (a few plain shapes, one or two letters at most, no script or links): name it in jx.json
+`"files": { "icon": "src/shared/icon.svg" }` and the build inlines it into the pages (delete any icon the page has by
+hand); `jx publish` uploads it. Without one, an icon is made from the name.
