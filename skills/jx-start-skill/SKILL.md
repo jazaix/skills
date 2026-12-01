@@ -120,6 +120,10 @@ anything an agent starts through them is refused if it tries to publish live.
 
 ## Safety rules for agents
 
+- **Publish to LOCAL only.** Never publish to production unless the human explicitly said so in this conversation;
+  then pass `--production`. Check `jx where --json` first: `writes_need_production_flag: true` means you are on
+  production. Without a terminal, jx refuses every write to production without `--production` (exit 2,
+  `production_needs_flag`). Local platforms are never gated; reads (`jx ls`, `jx logs`, `jx where`) always run.
 - **Never publish live without the human's yes.** That covers `jx publish live`, `jx promote`, `jx rollback`,
   `jx publish offline` and `online`, `jx delete`, `jx settings publish` (it makes settings live), and any
   `--now` (it publishes at once), and `jx pictures` until the next kit (it goes live at once).
