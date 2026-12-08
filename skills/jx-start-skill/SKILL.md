@@ -74,12 +74,14 @@ still publishes a preview only).
 2. **Make the human's change**, in small steps, and finish any setup step still missing.
 3. **Confirm.** Run `jx init` again: it re-checks the folder and changes nothing that is already right.
    Then the project's tests, when it has them (`npm test`, `npm run typecheck`).
-4. **Publish local.** `jx start <game>` (runs it on this computer, opens your browser), then open the address it prints. Open a second private window to see a second player.
-5. **Commit, then publish preview.** Commit your change first: a publish lists the files that are not committed, and
+4. **Run the checklist before every publish.** `jx checklist`: fix what fails, fix the warnings that are yours,
+   tell the human what is left. `jx-checklist-skill` has the checkpoints and where each thing goes.
+5. **Publish local.** `jx start <game>` (runs it on this computer, opens your browser), then open the address it prints. Open a second private window to see a second player.
+6. **Commit, then publish preview.** Commit your change first: a publish lists the files that are not committed, and
    a publish started in Studio builds the last commit. Then `jx publish preview`. It prints its own link to check;
    players see nothing. Share that link with the human to try. "No changes" means the build is the same as the
    newest publish: nothing was sent.
-6. **Live only when the human says so.** `jx publish live` makes the game's main address serve it (from a preview: `jx promote <id>`, Push to live). Who can find the game is its state (`jx state`). Run it only after the human
+7. **Live only when the human says so.** `jx publish live` makes the game's main address serve it (from a preview: `jx promote <id>`, Push to live). Who can find the game is its state (`jx state`). Run it only after the human
    has said yes to that publish, in their own words. Live comes only from the live branch (`jx.json`
    `settings.liveBranch`, `main` by default): on another branch it offers "Merge into main and publish live". Live
    from Studio is not offered without a terminal.
@@ -157,6 +159,7 @@ One page, one SDK. Both load `/jx.config.js` before their own scripts.
 | A game made from the Baseplate starter (`jx create`): the world, parts, players, rules, rounds, tests | `jx-new-game-skill` |
 | Bringing an existing three.js or Vite game onto Jazaix, or a page set up by `jx init` | `jx-existing-game-skill` |
 | Anything players share: a ball, a score, a clock, rounds, pickups, doors; two players seeing different things | `jx-multiplayer-skill` |
+| Before any publish, or adding an asset, a level, controls, a tutorial or the room script | `jx-checklist-skill` |
 | Anything about the commands, publishing, or a failed run | this skill, then `jx help <command>` |
 
 ## When a command fails

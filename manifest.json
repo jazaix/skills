@@ -1,6 +1,6 @@
 {
   "name": "jazaix-skills",
-  "version": "0.6.5",
+  "version": "0.6.6",
   "writtenFor": {
     "jazaix": "0.1.0",
     "@jazaix/jx-sdk": "0.1.0",
@@ -8,6 +8,7 @@
   },
   "skills": [
     { "name": "jx-start-skill", "path": "skills/jx-start-skill/SKILL.md", "always": true },
+    { "name": "jx-checklist-skill", "path": "skills/jx-checklist-skill/SKILL.md", "always": true },
     { "name": "jx-multiplayer-skill", "path": "skills/jx-multiplayer-skill/SKILL.md", "lanes": ["package", "plain"] },
     { "name": "jx-new-game-skill", "path": "skills/jx-new-game-skill/SKILL.md", "lanes": ["package"] },
     { "name": "jx-existing-game-skill", "path": "skills/jx-existing-game-skill/SKILL.md", "lanes": ["plain"] }

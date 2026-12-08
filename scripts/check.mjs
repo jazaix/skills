@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_LINES = 250;
-const VERSION = '0.6.5';
+const VERSION = '0.6.6';
 const TEXT = /\.(md|json|mjs|js|txt|ya?ml)$/i;
 
 /** Each rule: a pattern tried on every line, and the reason printed when it matches. */
@@ -120,7 +120,7 @@ if (manifest) {
     if (!skillNames.includes(s.name)) report('manifest.json', 0, `lists ${s.name}, which has no folder`);
     if (s.path !== `skills/${s.name}/SKILL.md`) report('manifest.json', 0, `${s.name}: path must be skills/${s.name}/SKILL.md`);
   }
-  if (!(manifest.skills || []).some((s) => s.name === 'jx-start-skill' && s.always === true)) report('manifest.json', 0, 'jx-start-skill must be marked always: true');
+  for (const n of ['jx-start-skill', 'jx-checklist-skill']) if (!(manifest.skills || []).some((s) => s.name === n && s.always === true)) report('manifest.json', 0, `${n} must be marked always: true`);
 }
 
 // 4. The README carries the licence line, unchosen.
