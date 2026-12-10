@@ -9,7 +9,7 @@ The goal: the game that already runs keeps running, and two players see each oth
 steps and play the game after each one.
 
 This skill is for a **plain page**: a game set up by `jx init`, which loads the SDK with a script tag and uses the
-global `JxSDK`. If `package.json` depends on `@jazaix/jx-sdk` or `@jazaix/jx-sdk-react`, stop: that is a package
+global `JxSDK`. If `package.json` depends on `@jazaix/jx-sdk-core` or `@jazaix/jx-sdk-react`, stop: that is a package
 project, and it must never get an SDK script tag. Load `jx-new-game-skill` instead.
 
 ## 1. Run jx init
@@ -112,7 +112,7 @@ Events and state:
 - The positions you send are what others see. Send this player's state every frame and let the SDK interpolate
   the others; do not smooth them again on top.
 - Anything every player must agree on (scores, a clock, pickups) needs a room script. Not available yet for a
-  plain page: it needs the `@jazaix/jx-sdk` package, as in a game made with `jx create` (see `jx-multiplayer-skill`).
+  plain page: it needs the `@jazaix/jx-sdk-core` package, as in a game made with `jx create` (see `jx-multiplayer-skill`).
 
 ## 6. Load everything before Play
 

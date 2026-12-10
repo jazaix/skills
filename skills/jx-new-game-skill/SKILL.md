@@ -10,7 +10,7 @@ It is multiplayer from the first run with no server code of its own: the platfor
 places them on the pad, relays positions and carries chat. The whole game is static files.
 
 It is a Vite and React app in TypeScript. The platform comes from two installed packages at one version:
-`@jazaix/jx-sdk` and `@jazaix/jx-sdk-react`. Never add an SDK script tag or `sdkVersion` to this project.
+`@jazaix/jx-sdk-core` and `@jazaix/jx-sdk-react`. Never add an SDK script tag or `sdkVersion` to this project.
 
 ## Make one
 
@@ -120,7 +120,7 @@ once per room on the platform's room host. `jx create <name> --room-script` adds
 The path is fixed (`src/room-script/main.ts`; `jx.json` `files.roomScript` names it). The class:
 
 ```ts
-import { JxRoomScript } from '@jazaix/jx-sdk/room-script';
+import { JxRoomScript } from '@jazaix/jx-sdk-core/room-script';
 
 export default class MyRoom extends JxRoomScript {
   onStart(room) {}                  // the room starts

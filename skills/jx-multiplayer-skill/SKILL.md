@@ -27,7 +27,7 @@ choice decides whether two players see the same thing.
 Ask: "if two players disagree about this, is the game wrong?" Yes means the room script.
 
 A **plain page** (the SDK from a script tag, set up by `jx init`) shares players only: room scripts are not
-available yet there (they need the `@jazaix/jx-sdk` package, as in a game made with `jx create`).
+available yet there (they need the `@jazaix/jx-sdk-core` package, as in a game made with `jx create`).
 
 ## The room script
 
@@ -38,7 +38,7 @@ project (the script, `src/shared/room-events.ts`, `src/net/room-script.ts`, and 
 script={roomScript} serverHosted handshake={ROOM_HANDSHAKE} />` and `script:catchup` phase), `"starter": false`.
 
 ```ts
-import { JxRoomScript } from '@jazaix/jx-sdk/room-script';
+import { JxRoomScript } from '@jazaix/jx-sdk-core/room-script';
 export default class SockerRoom extends JxRoomScript {
   static tickHz = 20;                  // ticks a second, at most 60 (default 10)
   onStart(room) {}                     // the room starts: fields on `this` (a restart is a fresh instance)
@@ -169,7 +169,7 @@ thing has this shape: a pickup `takenBy` and `respawnAt`, a door `openedBy`, `cl
   message is an action, carry a counter (`kick: 7`) and ignore one you already applied.
 
 ```ts
-import { jxRemoteScript } from '@jazaix/jx-sdk';   // readBall checks every number: drop a bad message
+import { jxRemoteScript } from '@jazaix/jx-sdk-core';   // readBall checks every number: drop a bad message
 const off = jxRemoteScript.on('ball', (d) => { const b = readBall(d); if (b) setSample(b, performance.now()); });
 jxRemoteScript.send('ball:kick', { x, z });   // delivered to the script's next tick; off() unsubscribes
 ```
@@ -206,7 +206,7 @@ useJxPlayerListRows(rows);   // inside it; rows checked from `roster`: [{ id, na
 
 Unit test the script under the platform's own runner, as the starter's `test/room-script.test.mjs` does:
 ```js
-import { createJxRemoteScriptRunner, jxRoomScriptShape } from '@jazaix/jx-sdk/room-script';
+import { createJxRemoteScriptRunner, jxRoomScriptShape } from '@jazaix/jx-sdk-core/room-script';
 import roomScript from '../src/room-script/main.ts';
 assert.deepEqual(jxRoomScriptShape(roomScript).lines, []);   // every lifecycle method there and spelled right
 let now = 1_700_000_000_000; const out = [];   // a fake clock and everything the script sent

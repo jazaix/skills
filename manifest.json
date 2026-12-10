@@ -1,9 +1,9 @@
 {
   "name": "jazaix-skills",
-  "version": "0.6.7",
+  "version": "0.6.17",
   "writtenFor": {
     "jazaix": "0.1.0",
-    "@jazaix/jx-sdk": "0.1.0",
+    "@jazaix/jx-sdk-core": "0.1.0",
     "@jazaix/jx-sdk-react": "0.1.0"
   },
   "skills": [

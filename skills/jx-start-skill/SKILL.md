@@ -146,8 +146,8 @@ Look before you change anything: the rules are opposite.
 | | A package project | A plain page |
 |---|---|---|
 | Started with | `jx create` | `jx init` in a game that already existed |
-| How to tell | `package.json` depends on `@jazaix/jx-sdk` or `@jazaix/jx-sdk-react` | `jx.json` has `sdkVersion`; the page has a `/jx-sdk/<version>/jx-sdk.js` script tag |
-| The SDK comes from | the installed packages (`import ... from '@jazaix/jx-sdk'`) | the script tag: the global `JxSDK` |
+| How to tell | `package.json` depends on `@jazaix/jx-sdk-core` or `@jazaix/jx-sdk-react` | `jx.json` has `sdkVersion`; the page has a `/jx-sdk/<version>/jx-sdk.js` script tag |
+| The SDK comes from | the installed packages (`import ... from '@jazaix/jx-sdk-core'`) | the script tag: the global `JxSDK` |
 | Never | add an SDK script tag or `sdkVersion` | import the SDK from a package as well |
 
 One page, one SDK. Both load `/jx.config.js` before their own scripts.

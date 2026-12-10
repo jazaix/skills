@@ -5,7 +5,7 @@ folder with one `SKILL.md`: short instructions an AI coding agent (Claude Code, 
 `.claude/skills` or `.agents/skills`) loads when the task matches its description.
 
 They describe only what a game developer has: the `jx` command line (npm package `jazaix`), the packages
-`@jazaix/jx-sdk` and `@jazaix/jx-sdk-react`, and the Baseplate starter. Where something is planned and not there
+`@jazaix/jx-sdk-core` and `@jazaix/jx-sdk-react`, and the Baseplate starter. Where something is planned and not there
 yet, the skill says "not available yet".
 
 ## The skills
