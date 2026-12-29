@@ -15,6 +15,7 @@ yet, the skill says "not available yet".
 | `jx-start-skill` | meant to be always installed: what Jazaix is, the commands, the working loop, the safety rules for agents, and which skill to load next |
 | `jx-checklist-skill` | meant to be always installed: before every publish run `jx checklist`, fix what fails, report what is left; the checkpoints (doctor, check, setup, assets added efficiently, levels added efficiently) and where each thing goes (assets, levels, controls, tutorial, the room script) |
 | `jx-multiplayer-skill` | installed in every game: what is local, what the platform shares (players) and what the room script owns (a ball, a score, a clock, rounds, pickups); the events table, catch-up, validating input, ownership, feel, rounds, scores (the player list and the all-time board), testing with two windows |
+| `jx-wire-skill` | installed in a game made by `jx create`: keep its network messages on the compact canonical wire instead of JSON; how to read the wire counters, round values (`network.precision`, `exact`), send a `match:phase` heartbeat through the framer, and what `jx check`'s wire group says |
 | `jx-new-game-skill` | building on the Baseplate starter (`jx create`): the folder, the world and parts, players, rules and rounds, the tests and the STARTER switch, loading before Play, publishing |
 | `jx-existing-game-skill` | bringing an existing three.js or Vite game onto Jazaix (`jx init`): what it changes, the SDK hookup, names, multiplayer basics, loading before Play, publishing, common problems |
 
@@ -23,7 +24,8 @@ yet, the skill says "not available yet".
 ## How they get into a game
 
 - **`jx init` and `jx create`** install them into the game's `.claude/skills` and `.agents/skills`, at the version
-  bundled with that `jx`: always `jx-start-skill`, `jx-checklist-skill` and `jx-multiplayer-skill`, plus the one that fits the folder.
+  bundled with that `jx`: always `jx-start-skill`, `jx-checklist-skill` and `jx-multiplayer-skill`, plus the one that fits the folder
+  (and `jx-wire-skill` in a game made by `jx create`).
   Running `jx init` again refreshes them.
 - **By hand:** copy a skill's folder (for example `skills/jx-start-skill`) into your game's `.claude/skills/`.
 
